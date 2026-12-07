@@ -1,6 +1,6 @@
 """claude-plugin-settings: see and change Claude Code plugin settings.
 
-  claude-plugin-settings [--port N] [--host H] [--plugin-dir DIR ...]
+  claude-plugin-settings [--port N] [--host H] [--plugin-dir DIR ...] [--allow-host NAME ...]
       Serve the settings page.
   claude-plugin-settings check PLUGIN_DIR [--settings FILE] [--id ID] [--credentials FILE] [--json]
       Check one plugin's settings on this computer.
@@ -29,6 +29,10 @@ def main(argv=None):
     parser.add_argument("--plugin-dir", action="append", default=[], metavar="DIR",
                         help="a plugin folder loaded with `claude --plugin-dir`; repeat for more. "
                              f"Also read from ${ENV_DIRS}, separated by '{os.pathsep}'.")
+    parser.add_argument("--allow-host", action="append", default=[], metavar="NAME",
+                        help="one more name the page may be opened as, such as a proxy's "
+                             "settings.example.com; repeat for more. The page always answers as "
+                             "localhost, 127.0.0.1 and this computer's name, and refuses any other.")
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
     if args.port is None:
@@ -42,7 +46,7 @@ def main(argv=None):
     for d in missing:
         print(f"claude-plugin-settings: skipped {d}: not a folder", file=sys.stderr)
     dirs = [d for d in dirs if d not in missing]
-    return server.serve(args.host, args.port, dirs)
+    return server.serve(args.host, args.port, dirs, allow_hosts=args.allow_host)
 
 
 if __name__ == "__main__":

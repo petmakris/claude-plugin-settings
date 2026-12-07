@@ -59,11 +59,13 @@ The controls are [Web Awesome](https://webawesome.com) 3.15 (MIT), bundled in th
 ## Options
 
 ```text
-claude-plugin-settings [--port 8765] [--host 127.0.0.1] [--plugin-dir DIR ...]
+claude-plugin-settings [--port 8765] [--host 127.0.0.1] [--plugin-dir DIR ...] [--allow-host NAME ...]
 claude-plugin-settings check PLUGIN_DIR [--settings FILE] [--id ID] [--credentials FILE] [--json]
 ```
 
 The page listens on `127.0.0.1` only, unless you give `--host`.
+
+The page answers only when it is opened as `localhost`, `127.0.0.1`, this computer's name, the `--host` address or a name given with `--allow-host`. Any other name gets 403. This stops a web site that points its own name at your computer from reading or changing your settings. Behind a proxy that keeps the name the browser used, give that name: `--allow-host settings.example.com`.
 
 | Variable | What it does |
 |---|---|

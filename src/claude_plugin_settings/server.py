@@ -10,6 +10,11 @@ The page saves only when a person clicks. A POST must carry the header
 `X-Settings-Page: 1` and, when the browser sends an Origin, come from the
 page's own host; another web site cannot send that header without asking
 first, and this server never says yes.
+
+Every request must name this server by a name it knows in its Host header:
+localhost, 127.0.0.1, ::1, this computer's name, the address it listens on,
+and each name given with --allow-host. A web site that points its own name at
+this computer (DNS rebinding) is refused, so it can neither read nor save.
 """
 import json
 import os
@@ -56,10 +61,35 @@ def computer_name():
     return socket.gethostname().split(".")[0]
 
 
+def host_name(value):
+    """The name part of a Host header, a host:port or a URL, lowercased, without the port."""
+    value = (value or "").strip().lower()
+    if "://" in value:
+        value = urlparse(value).netloc
+    value = value.rsplit("@", 1)[-1]
+    if value.startswith("["):
+        return value[1:value.find("]")] if "]" in value else ""
+    if value.count(":") == 1:
+        value = value.split(":")[0]
+    return value.rstrip(".")
+
+
+def known_hosts(listen="127.0.0.1", extra=()):
+    """The names this server answers to: this computer's own, the listen address and `extra`."""
+    full = socket.gethostname().lower()
+    names = {"localhost", "127.0.0.1", "::1", full, full.split(".")[0]}
+    if listen not in ("", "0.0.0.0", "::"):
+        names.add(host_name(listen))
+    names.update(host_name(x) for x in extra)
+    names.discard("")
+    return frozenset(names)
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "claude-plugin-settings"
     plugin_dirs = ()
     home = None
+    allowed_hosts = known_hosts()
 
     def log_message(self, fmt, *args):
         if os.environ.get("CLAUDE_PLUGIN_SETTINGS_LOG"):
@@ -82,7 +112,32 @@ class Handler(BaseHTTPRequestHandler):
     def accounts(self):
         return core.find_accounts(self.home)
 
+    def wrong_host(self):
+        """Why this request's Host is refused, or "" when it is one of this server's names."""
+        asked = self.headers.get("Host")
+        if host_name(asked) in self.allowed_hosts:
+            return ""
+        name = host_name(asked)
+        if not name:
+            return "Refused: the request names no host. Open the page as http://localhost:PORT/."
+        return (f"Refused: this server does not answer as {name}. It answers as "
+                f"{', '.join(sorted(self.allowed_hosts))}. If {name} is your own proxy's name, "
+                f"start the server with --allow-host {name}.")
+
+    def refuse_wrong_host(self):
+        """Send a 403 and say True when the Host is not one of this server's names."""
+        why = self.wrong_host()
+        if not why:
+            return False
+        if urlparse(self.path).path.startswith("/api/"):
+            self.send_json(403, {"error": why})
+        else:
+            self.send(403, why + "\n", "text/plain; charset=utf-8")
+        return True
+
     def do_GET(self):
+        if self.refuse_wrong_host():
+            return
         try:
             self.get()
         except Exception as e:
@@ -147,6 +202,8 @@ class Handler(BaseHTTPRequestHandler):
                 f"must pass the Host header on unchanged, or send X-Forwarded-Host.")
 
     def do_POST(self):
+        if self.refuse_wrong_host():
+            return
         if urlparse(self.path).path != "/api/set":
             self.send_json(404, {"error": "not found"})
             return
@@ -198,10 +255,11 @@ class Handler(BaseHTTPRequestHandler):
         return body
 
 
-def serve(host="127.0.0.1", port=8765, plugin_dirs=(), home=None):
+def serve(host="127.0.0.1", port=8765, plugin_dirs=(), home=None, allow_hosts=()):
     handler = type("BoundHandler", (Handler,), {
         "plugin_dirs": tuple(os.path.abspath(os.path.expanduser(d)) for d in plugin_dirs),
         "home": home,
+        "allowed_hosts": known_hosts(host, allow_hosts),
     })
     try:
         httpd = ThreadingHTTPServer((host, port), handler)
