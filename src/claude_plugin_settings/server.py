@@ -42,15 +42,18 @@ def page_html():
     return html.replace("/*BACKDROP*/", static_text("backdrop.min.css"))
 
 
-def static_file(rel):
-    """Bytes and type of a bundled file under static/wa, or None. No '..', no hidden parts."""
+STATIC_FOLDERS = ("wa", "fonts")
+
+
+def static_file(rel, folder="wa"):
+    """Bytes and type of a bundled file under static/<folder>, or None. No '..', no hidden parts."""
     parts = [x for x in rel.split("/") if x]
     if not parts or any(x in (".", "..") or x.startswith(".") for x in parts):
         return None
     ext = os.path.splitext(parts[-1])[1]
     if ext not in TYPES:
         return None
-    node = resources.files(__package__).joinpath(STATIC, "wa", *parts)
+    node = resources.files(__package__).joinpath(STATIC, folder, *parts)
     try:
         return node.read_bytes(), TYPES[ext]
     except (OSError, FileNotFoundError):
@@ -170,8 +173,9 @@ class Handler(BaseHTTPRequestHandler):
             one = lambda k: (q.get(k) or [""])[0]
             self.send_json(200, core.browse(one("path"), self.home, files=one("files") == "1",
                                             hidden=one("hidden") == "1"))
-        elif url.path.startswith("/wa/"):
-            found = static_file(url.path[len("/wa/"):])
+        elif url.path.split("/")[1] in STATIC_FOLDERS:
+            folder = url.path.split("/")[1]
+            found = static_file(url.path[len(folder) + 2:], folder)
             if found is None:
                 self.send_json(404, {"error": "not found"})
             else:

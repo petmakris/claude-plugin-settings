@@ -54,7 +54,7 @@ The secure storage is the login keychain on macOS and `.credentials.json` in the
 
 The page saves only when you click Save, press Enter, or pick a choice. A choice of up to four options is a row of buttons, a longer one is a menu, a list of backdrop looks is a row of swatches, and a long text is a text box. Paths, numbers and short values are shown in a monospace font. A secret is never sent to the page: it only says whether a value is stored.
 
-The controls are [Web Awesome](https://webawesome.com) 3.15 (MIT), bundled in the package, so the page works offline and no menu is the browser's own. The ground is [backdrop](https://github.com/petmakris/backdrop), whose stylesheet is bundled too.
+The controls are [Web Awesome](https://webawesome.com) 3.15 (MIT), bundled in the package, so the page works offline and no menu is the browser's own. The ground is [backdrop](https://github.com/petmakris/backdrop), whose stylesheet is bundled too. The fonts, [Inter](https://github.com/rsms/inter) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), are bundled as well, so the page never calls Google or any other site.
 
 ## Options
 
@@ -98,4 +98,4 @@ The tests work on temporary folders. They never write a real `settings.json` or 
 
 ## License
 
-MIT
+MIT. The bundled Web Awesome is MIT too (`static/wa/LICENSE.md`). The bundled fonts Inter and JetBrains Mono are under the SIL Open Font License 1.1 (`static/fonts/OFL-Inter.txt`, `static/fonts/OFL-JetBrainsMono.txt`).
