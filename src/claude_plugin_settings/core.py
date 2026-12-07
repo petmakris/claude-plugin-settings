@@ -89,7 +89,27 @@ def read_json(path, fallback=None):
 
 
 def manifest(root):
-    return read_json(os.path.join(root, ".claude-plugin", "plugin.json"), {}) or {}
+    return read_manifest(root)[0]
+
+
+def read_manifest(root):
+    """The plugin's plugin.json as a dict, and why it cannot be used ("" when fine).
+
+    A plugin with no plugin.json is fine: Claude Code does not need one.
+    """
+    path = os.path.join(root, ".claude-plugin", "plugin.json")
+    if not os.path.exists(path):
+        return {}, ""
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except ValueError as e:
+        return {}, "plugin.json is not valid JSON: " + str(e)
+    except OSError as e:
+        return {}, "plugin.json cannot be read: " + (e.strerror or str(e))
+    if not isinstance(data, dict):
+        return {}, "plugin.json does not hold a JSON object"
+    return data, ""
 
 
 def skill_folders(root, man):
@@ -141,10 +161,11 @@ def key_users(root, man=None):
 
 def load_plugin(root, plugin_id=None, enabled=True):
     root = os.path.abspath(os.path.expanduser(root))
-    man = manifest(root)
-    name = man.get("name") or os.path.basename(root)
+    man, problem = read_manifest(root)
+    name = man.get("name") if isinstance(man.get("name"), str) and man.get("name") else os.path.basename(root)
     config = man.get("userConfig") or {}
     if not isinstance(config, dict):
+        problem = problem or "userConfig in plugin.json is not an object, so Claude Code reads no settings from it"
         config = {}
     bridge = read_json(os.path.join(root, "hooks", "settings-env.json"), {}) or {}
     author = man.get("author")
@@ -160,6 +181,7 @@ def load_plugin(root, plugin_id=None, enabled=True):
         "config": {k: v for k, v in config.items() if isinstance(v, dict)},
         "users": key_users(root, man),
         "variables": bridge if isinstance(bridge, dict) else {},
+        "problem": problem,
     }
 
 
@@ -269,7 +291,7 @@ class Storage:
         """Store a secret, or remove it when value is None."""
         data = self.read()
         if data is None:
-            raise OSError("cannot read " + self.where())
+            raise OSError("cannot read " + self.where() + ": it does not hold valid JSON, so it was not changed")
         secrets = data.get("pluginSecrets") or {}
         entry = secrets.get(plugin_id) or {}
         if value is None:
@@ -297,6 +319,8 @@ def write_file(path, text, mode=None):
     """
     real = os.path.realpath(path)
     folder = os.path.dirname(real)
+    if os.path.exists(real) and not os.access(real, os.W_OK):
+        raise PermissionError(f"{path} is read-only, so it was not changed")
     if mode is None:
         try:
             mode = os.stat(real).st_mode & 0o777
@@ -316,16 +340,35 @@ def write_file(path, text, mode=None):
         raise
 
 
+def read_settings(path):
+    """An account's settings.json as a dict, and why it cannot be used ("" when fine).
+
+    A missing or empty file holds nothing yet, so it reads as {}.
+    """
+    try:
+        with open(os.path.realpath(path), encoding="utf-8") as f:
+            text = f.read()
+    except FileNotFoundError:
+        return {}, ""
+    except OSError as e:
+        return {}, f"{path} cannot be read: {e.strerror or e}"
+    if not text.strip():
+        return {}, ""
+    try:
+        data = json.loads(text)
+    except ValueError as e:
+        return {}, f"{path} is not valid JSON ({e}). Fix the file or remove it, then save again."
+    if not isinstance(data, dict):
+        return {}, f"{path} does not hold a JSON object. Fix the file or remove it, then save again."
+    return data, ""
+
+
 def save_option(settings_path, plugin_id, key, value):
     """Save pluginConfigs.<id>.options.<key>, or remove it when value is None."""
     real = os.path.realpath(settings_path)
-    if os.path.exists(real):
-        with open(real, encoding="utf-8") as f:
-            data = json.load(f)
-        if not isinstance(data, dict):
-            raise ValueError(settings_path + " does not hold a JSON object")
-    else:
-        data = {}
+    data, problem = read_settings(real)
+    if problem:
+        raise ValueError(problem.replace(real, settings_path, 1))
     configs = data.get("pluginConfigs") or {}
     entry = configs.get(plugin_id) or {}
     options = entry.get("options") or {}
@@ -377,6 +420,9 @@ def coerce(spec, value):
             raise ValueError("expected a list")
     elif not isinstance(value, str):
         raise ValueError(f"{value!r} is not text")
+    elif kind in ("directory", "file") and (value == "~" or value.startswith("~/")):
+        # Claude Code puts the value into the skill as it is, without expanding ~.
+        value = os.path.expanduser(value)
     faults = check_settings.value_faults(spec, value)
     if faults:
         raise ValueError("; ".join(faults))
@@ -444,11 +490,21 @@ def skill_description(path):
         return ""
     if not text.startswith("---"):
         return ""
-    for line in text.split("\n")[1:]:
+    lines = text.replace("\r\n", "\n").split("\n")[1:]
+    for i, line in enumerate(lines):
         if line.startswith("---"):
             break
         if line.startswith("description:"):
-            return line[len("description:"):].strip().strip("'\"")
+            value = line[len("description:"):].strip()
+            if value[:1] in (">", "|"):
+                # A YAML block: the indented lines that follow hold the text.
+                block = []
+                for more in lines[i + 1:]:
+                    if more.strip() and not more[:1].isspace():
+                        break
+                    block.append(more.strip())
+                return " ".join(b for b in block if b)
+            return value.strip("'\"")
     return ""
 
 
@@ -458,7 +514,7 @@ def state(account, plugin_dirs=(), storage_factory=Storage):
     Each plugin stands alone: its settings are its own rows, saved only to it,
     even when another plugin declares a setting with the same key.
     """
-    settings = read_json(account["settings"], {}) or {}
+    settings, settings_problem = read_settings(account["settings"])
     plugins = plugins_for(account, plugin_dirs)
     rows = []
     for p in plugins:
@@ -469,10 +525,11 @@ def state(account, plugin_dirs=(), storage_factory=Storage):
         rows += [row_for(p, key, spec, saved, stored) for key, spec in p["config"].items()]
     return {
         "account": {k: account[k] for k in ("id", "names", "folders", "settings")},
+        "settings_problem": settings_problem,
         "secrets": storage_factory(account["folders"][0]).where(),
         "plugins": [{"id": p["id"], "name": p["name"], "root": p["root"], "enabled": p["enabled"],
                      "owner": p["owner"], "version": p["version"], "description": p["description"],
-                     "keys": list(p["config"])} for p in plugins],
+                     "keys": list(p["config"]), "problem": p["problem"]} for p in plugins],
         "rows": rows,
         "pages": make_pages(plugins),
         "loose": loose_skills(account),
@@ -555,8 +612,10 @@ def apply(account, plugin_dirs, key, plugin_ids, value, reset=False, storage_fac
         raise KeyError("no plugin named")
     for pid, spec in targets:
         if spec.get("sensitive"):
-            if not reset and (not isinstance(value, str) or value == ""):
-                raise ValueError("a secret needs a value")
+            if not reset:
+                if not isinstance(value, str) or not value.strip():
+                    raise ValueError("a secret needs a value")
+                value = value.strip()
             for folder in account["folders"]:
                 storage_factory(folder).set(pid, key, None if reset else value)
         else:

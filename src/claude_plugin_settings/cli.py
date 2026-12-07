@@ -2,7 +2,7 @@
 
   claude-plugin-settings [--port N] [--host H] [--plugin-dir DIR ...]
       Serve the settings page.
-  claude-plugin-settings check PLUGIN_DIR [--settings FILE] [--id ID] [--json]
+  claude-plugin-settings check PLUGIN_DIR [--settings FILE] [--id ID] [--credentials FILE] [--json]
       Check one plugin's settings on this computer.
 """
 import argparse

@@ -114,20 +114,35 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self.send_json(404, {"error": "not found"})
 
-    def allowed(self):
+    def refusal(self):
+        """Why this POST may not save, or "" when it may.
+
+        A proxy that rewrites Host usually passes the name the browser used
+        in X-Forwarded-Host, so that name counts as the page's own too.
+        """
         if self.headers.get("X-Settings-Page") != "1":
-            return False
+            return "only the settings page can save"
         origin = self.headers.get("Origin")
-        if origin and origin != "null":
-            return urlparse(origin).netloc == self.headers.get("Host")
-        return True
+        if not origin or origin == "null":
+            return ""
+        seen = urlparse(origin).netloc
+        hosts = [self.headers.get("Host")]
+        forwarded = (self.headers.get("X-Forwarded-Host") or "").split(",")[0].strip()
+        if forwarded:
+            hosts.append(forwarded)
+        if seen in hosts:
+            return ""
+        return (f"Not saved: the page was opened as {seen}, but this server was reached as "
+                f"{' or '.join(h for h in hosts if h) or 'an unknown host'}. A proxy in front of it "
+                f"must pass the Host header on unchanged, or send X-Forwarded-Host.")
 
     def do_POST(self):
         if urlparse(self.path).path != "/api/set":
             self.send_json(404, {"error": "not found"})
             return
-        if not self.allowed():
-            self.send_json(403, {"error": "only the settings page can save"})
+        refusal = self.refusal()
+        if refusal:
+            self.send_json(403, {"error": refusal})
             return
         try:
             length = int(self.headers.get("Content-Length") or 0)
