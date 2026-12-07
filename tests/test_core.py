@@ -98,7 +98,8 @@ class AccountsTest(Fixture):
 class StateTest(Fixture):
     def test_reads_plugins_keys_and_users(self):
         s = self.state()
-        self.assertEqual([p["id"] for p in s["plugins"]], ["looks@inline", "tools@market"])
+        self.assertEqual([p["id"] for p in s["plugins"]], ["looks@inline", "tools@market", "gone@market"])
+        self.assertEqual(s["plugins"][2]["keys"], [])  # its folder is gone: listed with a reason, no settings
         looks = s["plugins"][0]
         self.assertEqual((looks["owner"], looks["version"]), ("Ada", "1.2.0"))
         rows = {r["id"]: r for r in s["rows"]}
@@ -402,13 +403,13 @@ class GuardTest(Fixture):
         listed = f"{self.home}/plugins/listed"
         write(f"{listed}/.claude-plugin/plugin.json", {"name": "listed", "userConfig": ["a"]})
         code, out = self.check(listed, "--settings", self.main["settings"])
-        self.assertEqual(code, 1)
+        self.assertEqual(code, 2)
         self.assertNotIn("Traceback", out)
         self.assertIn("userConfig", out)
         for bad in ([], {"pluginConfigs": {"looks@inline": "x"}}, {"pluginConfigs": {"looks@inline": {"options": []}}}):
             write(self.main["settings"], bad)
             code, out = self.check(self.looks, "--settings", self.main["settings"], "--credentials", f"{self.home}/none.json")
-            self.assertEqual(code, 1, out)
+            self.assertEqual(code, 2, out)
             self.assertIn("settings.json", out)
         write(self.main["settings"], {})
         write(f"{self.home}/creds.json", [1])
@@ -423,7 +424,7 @@ class GuardTest(Fixture):
     # J8-5: a settings file that is not there is said, never a silent "ok"
     def test_check_says_when_settings_is_missing(self):
         code, out = self.check(self.looks, "--settings", f"{self.home}/typo.json")
-        self.assertEqual(code, 1)
+        self.assertEqual(code, 2)
         self.assertIn("typo.json does not exist", out)
         env = {"CLAUDE_CONFIG_DIR": f"{self.home}/.claude-new", "HOME": self.home}
         from claude_plugin_settings import check_settings

@@ -14,7 +14,8 @@ the value in use and where it came from:
 It flags a wrong type, a value outside `options` or `min`/`max`, a directory
 or file that does not exist, a required key with no value, and a saved value
 that a set variable overrides. For a sensitive key it only says whether a
-value is stored. It exits 1 when there is a fault, 0 otherwise.
+value is stored. It exits 0 when all is well, 1 when it finds a fault, and
+2 when it cannot run the check (no such plugin, an unreadable file).
 
 The account is $CLAUDE_CONFIG_DIR, else ~/.claude. The bridge's map is
 hooks/settings-env.json in the plugin, if there is one.
@@ -90,13 +91,18 @@ def pick_id(name, configs, wanted=None):
 
 
 def stored_secrets(plugin_id, environ, credentials=None):
-    """Names of the sensitive keys stored for this plugin, or None if unknown.
+    """Names of the sensitive keys stored for this plugin, or None if unknown."""
+    return read_secrets(plugin_id, environ, credentials)[0]
+
+
+def read_secrets(plugin_id, environ, credentials=None):
+    """The names of this plugin's stored sensitive keys (None if unknown), and a note ("" if none).
 
     Claude Code keeps them under pluginSecrets.<id> in its secure storage:
     the file .credentials.json in the account folder on Linux, the login
-    keychain on macOS.
+    keychain on macOS. The note says why the answer is unknown, or that a
+    credentials file named with --credentials does not exist.
     """
-    data = None
     if credentials or sys.platform != "darwin":
         path = credentials or os.path.join(
             environ.get("CLAUDE_SECURESTORAGE_CONFIG_DIR") or account_dir(environ),
@@ -104,18 +110,29 @@ def stored_secrets(plugin_id, environ, credentials=None):
         try:
             data = read_json(path)
         except FileNotFoundError:
-            return set()
-        except (OSError, ValueError):
-            return None
+            return set(), (f"{path} does not exist, so no value is stored" if credentials else "")
+        except IsADirectoryError:
+            return None, f"cannot read the secure storage: {path} is a folder, not a file"
+        except OSError as e:
+            return None, f"cannot read the secure storage: {path}: {e.strerror or e}"
+        except ValueError as e:
+            return None, f"cannot read the secure storage: {e}"
     else:
+        path = "the macOS keychain"
         data = keychain_credentials(environ)
         if data is None:
-            return None
+            return None, "cannot read the secure storage in the macOS keychain"
     if not isinstance(data, dict):
-        return None
-    secrets = data.get("pluginSecrets") or {}
-    entry = (secrets.get(plugin_id) or {}) if isinstance(secrets, dict) else {}
-    return set(entry) if isinstance(entry, dict) else set()
+        return None, f"cannot read the secure storage: {path} does not hold a JSON object"
+    secrets = data.get("pluginSecrets")
+    secrets = {} if secrets is None else secrets
+    if not isinstance(secrets, dict):
+        return None, f"cannot read the secure storage: pluginSecrets in {path} is not an object"
+    entry = secrets.get(plugin_id)
+    entry = {} if entry is None else entry
+    if not isinstance(entry, dict):
+        return None, f"cannot read the secure storage: pluginSecrets.{plugin_id} in {path} is not an object"
+    return set(entry), ""
 
 
 def keychain_credentials(environ):
@@ -219,6 +236,8 @@ def check(plugin_dir, environ, settings_path=None, plugin_id=None, credentials=N
     settings_path = settings_path or os.path.join(account_dir(environ), "settings.json")
     if given and not os.path.exists(settings_path):
         raise ValueError(f"{settings_path} does not exist")
+    if os.path.isdir(settings_path):
+        raise ValueError(f"{settings_path} is a folder, not a settings file")
     missing = not os.path.exists(settings_path)
     settings = {} if missing else read_settings_file(settings_path)
     configs = object_at(settings, ["pluginConfigs"], settings_path)
@@ -228,9 +247,9 @@ def check(plugin_dir, environ, settings_path=None, plugin_id=None, credentials=N
     bridge_path = os.path.join(plugin_dir, "hooks", "settings-env.json")
     bridge = read_object(bridge_path, "the plugin's settings bridge", missing={})
 
-    secrets = None
+    secrets, secrets_note = None, ""
     if any(isinstance(s, dict) and s.get("sensitive") for s in config.values()):
-        secrets = stored_secrets(pid, environ, credentials)
+        secrets, secrets_note = read_secrets(pid, environ, credentials)
 
     rows = []
     for key, spec in config.items():
@@ -244,11 +263,9 @@ def check(plugin_dir, environ, settings_path=None, plugin_id=None, credentials=N
         if spec.get("sensitive"):
             row["sensitive"] = True
             row["source"] = "secure storage"
-            if secrets is None:
-                row["stored"] = None
-                row["warnings"].append("cannot read the secure storage to see if a value is stored")
-            else:
-                row["stored"] = key in secrets
+            row["stored"] = None if secrets is None else key in secrets
+            if secrets_note:
+                row["warnings"].append(secrets_note)
             if variable and variable in environ:
                 row["source"] = "variable"
             elif spec.get("required") and row["stored"] is False and "default" not in spec:
@@ -331,7 +348,7 @@ def main(argv=None, environ=None):
         if args.json:
             print(json.dumps({"error": message}, indent=2))
         print(f"check_settings: {message}", file=sys.stderr)
-        return 1
+        return 2
     print(json.dumps(report, indent=2) if args.json else render(report))
     return 1 if any(r["faults"] for r in report["rows"]) else 0
 
