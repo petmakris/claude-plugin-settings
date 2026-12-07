@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "claude-plugin-settings"
-version = "0.2.0"
+version = "0.2.1"
 description = "A page that shows and changes the settings (userConfig) of every Claude Code plugin on this computer, saved the way Claude Code saves them, and a check for one plugin."
 readme = "README.md"
 license = "MIT"
