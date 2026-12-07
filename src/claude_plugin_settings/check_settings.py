@@ -44,8 +44,37 @@ def account_dir(environ):
 
 
 def read_json(path):
+    """The JSON in path. A file that is not JSON raises ValueError naming it."""
     with open(path, encoding="utf-8") as f:
-        return json.load(f)
+        text = f.read()
+    try:
+        return json.loads(text)
+    except ValueError as e:
+        raise ValueError(f"{path} is not valid JSON ({e})")
+
+
+def read_object(path, what, missing=None):
+    """The JSON object in path; missing (when not None) if there is no file."""
+    try:
+        data = read_json(path)
+    except FileNotFoundError:
+        if missing is None:
+            raise ValueError(f"{path} does not exist ({what})")
+        return missing
+    if not isinstance(data, dict):
+        raise ValueError(f"{path} does not hold a JSON object ({what})")
+    return data
+
+
+def object_at(data, path, where):
+    """data[path[0]][path[1]]..., each an object, or {} when absent."""
+    for key in path:
+        data = data.get(key)
+        if data is None:
+            return {}
+        if not isinstance(data, dict):
+            raise ValueError(f"{key} in {where} is not an object")
+    return data
 
 
 def pick_id(name, configs, wanted=None):
@@ -81,8 +110,10 @@ def stored_secrets(plugin_id, environ, credentials=None):
         data = keychain_credentials(environ)
         if data is None:
             return None
-    secrets = (data or {}).get("pluginSecrets") or {}
-    entry = secrets.get(plugin_id) or {}
+    if not isinstance(data, dict):
+        return None
+    secrets = data.get("pluginSecrets") or {}
+    entry = (secrets.get(plugin_id) or {}) if isinstance(secrets, dict) else {}
     return set(entry) if isinstance(entry, dict) else set()
 
 
@@ -149,39 +180,53 @@ def value_faults(spec, value):
                 faults.append(f"{v!r} is not one of: {', '.join(map(str, options))}")
     if kind == "number":
         number = float(value)
-        if "min" in spec and number < spec["min"]:
+        for edge in ("min", "max"):
+            if edge in spec and (isinstance(spec[edge], bool) or not isinstance(spec[edge], (int, float))):
+                faults.append(f"the plugin's {edge} {spec[edge]!r} is not a number")
+        if is_number(spec.get("min")) and number < spec["min"]:
             faults.append(f"{value} is below the minimum {spec['min']}")
-        if "max" in spec and number > spec["max"]:
+        if is_number(spec.get("max")) and number > spec["max"]:
             faults.append(f"{value} is above the maximum {spec['max']}")
     if kind in ("directory", "file") and value != "":
         path = os.path.expanduser(value)
-        if kind == "directory" and not os.path.isdir(path):
-            faults.append(f"directory {value} does not exist")
-        if kind == "file" and not os.path.isfile(path):
-            faults.append(f"file {value} does not exist")
+        if not os.path.exists(path):
+            faults.append(f"{kind} {value} does not exist")
+        elif kind == "directory" and not os.path.isdir(path):
+            faults.append(f"{value} is a file, not a directory")
+        elif kind == "file" and not os.path.isfile(path):
+            faults.append(f"{value} is a directory, not a file")
     return faults
+
+
+def is_number(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
 
 
 def check(plugin_dir, environ, settings_path=None, plugin_id=None, credentials=None):
     """Return the report: the plugin id and one row per setting."""
-    manifest = read_json(os.path.join(plugin_dir, ".claude-plugin", "plugin.json"))
-    name = manifest.get("name") or os.path.basename(os.path.abspath(plugin_dir))
+    manifest_path = os.path.join(plugin_dir, ".claude-plugin", "plugin.json")
+    if not os.path.isdir(plugin_dir):
+        raise ValueError(f"{plugin_dir} is not a folder")
+    manifest = read_object(manifest_path, "the plugin's manifest")
+    name = manifest.get("name")
+    if not isinstance(name, str) or not name:
+        name = os.path.basename(os.path.abspath(plugin_dir))
     config = manifest.get("userConfig") or {}
+    if not isinstance(config, dict):
+        raise ValueError(f"userConfig in {manifest_path} is not an object")
 
+    given = settings_path is not None
     settings_path = settings_path or os.path.join(account_dir(environ), "settings.json")
-    try:
-        settings = read_json(settings_path)
-    except FileNotFoundError:
-        settings = {}
-    configs = settings.get("pluginConfigs") or {}
+    if given and not os.path.exists(settings_path):
+        raise ValueError(f"{settings_path} does not exist")
+    missing = not os.path.exists(settings_path)
+    settings = {} if missing else read_settings_file(settings_path)
+    configs = object_at(settings, ["pluginConfigs"], settings_path)
     pid = pick_id(name, configs, plugin_id)
-    saved = ((configs.get(pid) or {}).get("options")) or {}
+    saved = object_at(configs, [pid, "options"], settings_path)
 
     bridge_path = os.path.join(plugin_dir, "hooks", "settings-env.json")
-    try:
-        bridge = read_json(bridge_path)
-    except FileNotFoundError:
-        bridge = {}
+    bridge = read_object(bridge_path, "the plugin's settings bridge", missing={})
 
     secrets = None
     if any(isinstance(s, dict) and s.get("sensitive") for s in config.values()):
@@ -233,11 +278,21 @@ def check(plugin_dir, environ, settings_path=None, plugin_id=None, credentials=N
         if key not in config:
             rows.append({"key": key, "source": "saved", "value": saved[key], "faults": [],
                          "warnings": ["saved, but the plugin no longer declares it"]})
-    return {"plugin": name, "id": pid, "settings": settings_path, "rows": rows}
+    return {"plugin": name, "id": pid, "settings": settings_path, "settings_missing": missing, "rows": rows}
+
+
+def read_settings_file(path):
+    """settings.json as an object; an empty file holds nothing yet."""
+    with open(path, encoding="utf-8") as f:
+        if not f.read().strip():
+            return {}
+    return read_object(path, "the account's settings")
 
 
 def render(report):
     lines = [f"{report['plugin']}: settings saved as pluginConfigs[\"{report['id']}\"] in {report['settings']}"]
+    if report.get("settings_missing"):
+        lines.append(f"  note: {report['settings']} does not exist yet, so nothing is saved")
     if not report["rows"]:
         lines.append("  declares no settings")
     for row in report["rows"]:
@@ -272,7 +327,10 @@ def main(argv=None, environ=None):
     try:
         report = check(args.plugin_dir, environ, args.settings, args.id, args.credentials)
     except (OSError, ValueError) as e:
-        print(f"check_settings: {e}", file=sys.stderr)
+        message = f"{e.filename}: {e.strerror}" if isinstance(e, OSError) and e.filename else str(e)
+        if args.json:
+            print(json.dumps({"error": message}, indent=2))
+        print(f"check_settings: {message}", file=sys.stderr)
         return 1
     print(json.dumps(report, indent=2) if args.json else render(report))
     return 1 if any(r["faults"] for r in report["rows"]) else 0

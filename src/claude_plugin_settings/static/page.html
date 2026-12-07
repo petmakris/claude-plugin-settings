@@ -43,7 +43,7 @@ wa-dropdown-item[disabled]{opacity:.75}
 .mh{font:800 11px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);margin:8px 12px 4px}
 
 .grid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;padding:0 28px 28px;max-width:1320px}
-@media (max-width:820px){.grid{grid-template-columns:1fr}.ptrig{min-width:0;width:100%}}
+@media (max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}.ptrig{min-width:0;width:100%}}
 wa-card{--spacing:16px;--border-color:var(--edge);--border-width:1.5px;width:100%;border-radius:14px;box-shadow:0 2px 4px rgba(11,19,32,.12),0 10px 24px rgba(11,19,32,.12)}
 .sidehead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
 .sidehead b{font-size:16px}.sidehead span{font:12px 'JetBrains Mono';color:var(--ink-3)}
@@ -62,7 +62,7 @@ wa-tag{font-weight:700}
 
 .row{display:grid;grid-template-columns:260px minmax(0,1fr);gap:22px;padding:16px 0;border-top:1.5px solid var(--line)}
 .row:first-child{border-top:0;padding-top:0}
-@media (max-width:820px){.row{grid-template-columns:1fr;gap:10px}}
+@media (max-width:820px){.row{grid-template-columns:minmax(0,1fr);gap:10px}.edit{flex-wrap:wrap}.edit>wa-input,.edit>wa-number-input,.edit>wa-textarea{flex-basis:100%}}
 .lab b{font-size:15px;font-weight:800}.lab p{margin:4px 0;font-size:13px;color:var(--ink-2);line-height:1.45}
 .lab code{font-size:11px;font-weight:600;color:var(--ink-3)}
 .note{font-size:12px;color:var(--ink-2);font-weight:500;margin-top:8px}
@@ -145,6 +145,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const tilde=p=>DATA&&DATA.home&&String(p).startsWith(DATA.home)?"~"+String(p).slice(DATA.home.length):String(p??"");
 const shown=v=>v===null||v===undefined||v===""?"no value":Array.isArray(v)?v.join(", "):typeof v==="boolean"?(v?"On":"Off"):String(v);
 const S=()=>DATA&&DATA.state;
+const count=(n,word)=>`${n} ${word}${n===1?"":"s"}`;
 const plugins=()=>S()?S().plugins:[];
 const plug=()=>plugins().find(p=>p.id===PLUG);
 const rowsOf=id=>S().rows.filter(r=>r.plugin===id);
@@ -168,13 +169,18 @@ function toast(text,bad){
   const n=document.createElement("wa-callout");n.className="toast";n.setAttribute("variant",bad?"danger":"success");n.innerHTML=text;
   document.body.append(n);setTimeout(()=>n.remove(),bad?4500:2200);
 }
-function readHash(){const h=new URLSearchParams(location.hash.slice(1));ACCOUNT=h.get("a")||ACCOUNT;PLUG=h.get("p")||PLUG;PAGE=h.get("s")||PAGE}
+/* The hash is a=ACCOUNT&p=PLUGIN&s=PAGE. Account ids hold "+", so a "+" typed by hand stays a "+". */
+function readHash(){const h={};location.hash.slice(1).split("&").forEach(kv=>{const i=kv.indexOf("=");if(i>0){try{h[kv.slice(0,i)]=decodeURIComponent(kv.slice(i+1))}catch(e){}}});
+  ACCOUNT=h.a||ACCOUNT;PLUG=h.p||PLUG;PAGE=h.s||PAGE}
+addEventListener("hashchange",()=>{readHash();load()});
 function writeHash(){const h=new URLSearchParams();if(ACCOUNT)h.set("a",ACCOUNT);if(PLUG)h.set("p",PLUG);if(PAGE)h.set("s",PAGE);history.replaceState(null,"","#"+h)}
 
 async function load(){
   const r=await fetch("/api/state"+(ACCOUNT?"?account="+encodeURIComponent(ACCOUNT):""));
-  DATA=await r.json();
-  if(!r.ok){toast(esc(DATA.error||"Could not read the settings"),true);return}
+  const out=await r.json();
+  if(r.status===404&&ACCOUNT){toast(`There is no account ${esc(ACCOUNT)} on this computer. Showing the first account.`,true);ACCOUNT="";PAGE="";return load()}
+  if(!r.ok){toast(esc(out.error||"Could not read the settings"),true);return}
+  DATA=out;
   if(S())ACCOUNT=S().account.id;
   const withS=plugins().filter(p=>p.keys.length);
   if(PLUG!=="loose"&&!plugins().find(p=>p.id===PLUG&&p.keys.length))PLUG=withS.length?withS[0].id:"loose";
@@ -203,16 +209,16 @@ function drawPicker(){
   const p=PLUG==="loose"?null:plug(), s=S();
   const changed=id=>rowsOf(id).filter(r=>r.changed&&!r.sensitive).length;
   $("#ptrig").innerHTML=p
-    ?`<div><b>${esc(p.name)}</b><small>${esc(p.owner||"no owner given")} · ${p.keys.length} settings · ${changed(p.id)} changed</small></div><span class="chev">▾</span>`
-    :`<div><b>Skills outside a plugin</b><small>${s.loose.length} skills in this account · no settings</small></div><span class="chev">▾</span>`;
+    ?`<div><b>${esc(p.name)}</b><small>${esc(p.owner||"no owner given")} · ${count(p.keys.length,"setting")} · ${changed(p.id)} changed</small></div><span class="chev">▾</span>`
+    :`<div><b>Skills outside a plugin</b><small>${count(s.loose.length,"skill")} in this account · no settings</small></div><span class="chev">▾</span>`;
   const dd=$("#pdd");
   dd.querySelectorAll("wa-dropdown-item,wa-divider,.mh").forEach(e=>e.remove());
   const withS=plugins().filter(x=>x.keys.length), none=plugins().filter(x=>!x.keys.length);
   let h=`<div class="mh">With settings</div>`+withS.map(x=>
-    `<wa-dropdown-item value="${esc(x.id)}" type="checkbox"${x.id===PLUG?" checked":""}>${esc(x.name)}<small slot="details">${x.keys.length} settings</small></wa-dropdown-item>`).join("");
-  h+=`<wa-divider></wa-divider><wa-dropdown-item value="loose" type="checkbox"${PLUG==="loose"?" checked":""}>Skills outside a plugin<small slot="details">${s.loose.length}</small></wa-dropdown-item>`;
+    `<wa-dropdown-item value="${esc(x.id)}" type="checkbox"${x.id===PLUG?" checked":""}>${esc(x.name)}<small slot="details">${count(x.keys.length,"setting")}</small></wa-dropdown-item>`).join("");
+  h+=`<wa-divider></wa-divider><wa-dropdown-item value="loose" type="checkbox"${PLUG==="loose"?" checked":""}>Skills outside a plugin<small slot="details">${count(s.loose.length,"skill")}</small></wa-dropdown-item>`;
   if(none.length)h+=`<wa-divider></wa-divider><div class="mh">No settings</div>`+none.map(x=>
-    `<wa-dropdown-item disabled>${esc(x.name)}<small slot="details">${x.enabled?"on":"off"}</small></wa-dropdown-item>`).join("");
+    `<wa-dropdown-item disabled${x.problem?` title="${esc(x.problem)}"`:""}>${esc(x.name)}${x.problem?`<br><small>${esc(x.problem)}</small>`:""}<small slot="details">${x.problem?"cannot read":x.enabled?"on":"off"}</small></wa-dropdown-item>`).join("");
   dd.insertAdjacentHTML("beforeend",h);
 }
 $("#pdd").addEventListener("wa-select",e=>{const v=e.detail.item.value;if(!v)return;PLUG=v;PAGE="";load()});
@@ -222,7 +228,7 @@ function drawSide(){
   if(PLUG==="loose"){
     el.innerHTML=`<div class="sidehead"><b>Skills outside a plugin</b></div>
       <div class="nav">${s.loose.map(x=>`<button tabindex="-1">${esc(x.name)}<span class="n">–</span></button>`).join("")||'<p class="intro">None in this account.</p>'}</div>
-      <div class="files">Personal skills of this account live in<br>${[...new Set(s.loose.map(x=>tilde(x.where)))].map(esc).join("<br>")||"~/.claude/skills"}<br><br>Project skills live in each repo's .claude/skills.</div>`;
+      <div class="files">Personal skills of this account live in<br>${[...new Set(s.loose.map(x=>tilde(x.where)))].map(esc).join("<br>")||esc(tilde(s.account.folders[0]+"/skills"))}<br><br>Project skills live in each repo's .claude/skills.</div>`;
     return;
   }
   const p=plug();
@@ -268,7 +274,8 @@ function control(r){
 
 function rowHtml(r){
   const badge=r.sensitive?'<wa-badge variant="neutral" pill>Secret</wa-badge>':r.changed?'<wa-badge variant="warning" pill>Changed</wa-badge>':"";
-  const reset=!r.sensitive&&r.saved?`<div><wa-button appearance="plain" size="s" data-reset>Reset to ${esc(shown(r.default))}</wa-button></div>`:"";
+  const def=shown(r.default), short=def.length<=24&&!def.includes("\n");
+  const reset=!r.sensitive&&r.saved?`<div><wa-button appearance="plain" size="s" data-reset${short?"":` title="${esc(def)}"`}>Reset to ${short?esc(def):"the default"}</wa-button></div>`:"";
   const notes=r.variables.length?`<div class="note">Programs get it as <code>${r.variables.map(esc).join("</code>, <code>")}</code>. A variable already set in the shell wins.</div>`:"";
   return `<div class="row" data-id="${esc(r.id)}"><div class="lab"><b>${esc(r.title)}</b> ${badge}${r.description?`<p>${esc(r.description)}</p>`:""}<code>${esc(r.key)}</code>${reset}</div>
     <div>${control(r)}${notes}<div class="err" hidden></div></div></div>`;
@@ -287,7 +294,8 @@ function drawMain(){
   if(!g){m.innerHTML=`<wa-card><h2>No settings</h2><p class="intro">${esc(p.name)} declares no settings.</p></wa-card>`;return}
   const rs=g.keys.map(k=>rowById(p.id+":"+k)).filter(Boolean);
   const users=[...new Set(rs.flatMap(r=>r.users))].sort();
-  m.innerHTML=`<wa-card><div class="phead"><span>${esc(p.name)}</span>${p.owner?`<span>owner: ${esc(p.owner)}</span>`:""}<span>from ${esc(tilde(p.root))}</span></div>
+  const bad=s.settings_problem?`<wa-callout variant="danger" style="margin-bottom:14px">${esc(s.settings_problem)} Until then this page shows the plugin's defaults, not what is saved.</wa-callout>`:"";
+  m.innerHTML=`<wa-card>${bad}<div class="phead"><span>${esc(p.name)}</span>${p.owner?`<span>owner: ${esc(p.owner)}</span>`:""}<span>from ${esc(tilde(p.root))}</span></div>
     <h2>${esc(g.title)}</h2><p class="intro">${g.title==="Other settings"?`Settings of ${esc(p.name)} that no single skill owns.`:`Settings the ${esc(g.title)} skill of ${esc(p.name)} uses.`}</p>
     ${users.length?`<div class="used">${users.map(u=>`<wa-tag size="s" appearance="outlined">${esc(u)}</wa-tag>`).join("")}</div>`:""}
     ${rs.map(rowHtml).join("")}</wa-card>`;
@@ -300,7 +308,11 @@ function wire(el,r){
   const valueOf=()=>r.type==="number"?(inp.value===""||inp.value===null?NaN:Number(inp.value)):inp.value;
   const dirty=()=>r.sensitive?inp.value!=="":String(inp.value??"")!==current();
   const update=()=>{if(btn)btn.disabled=!dirty();if(err)err.hidden=true;checkPath()};
-  const commit=()=>{if(!dirty())return;const v=valueOf();if(r.type==="number"&&Number.isNaN(v)){err.textContent="Enter a number.";err.hidden=false;return}save(r,{value:v})};
+  const commit=()=>{if(!dirty())return;const v=valueOf();
+    if(r.type==="number"){const bad=Number.isNaN(v)?"Enter a number.":r.min!=null&&v<r.min?`Enter ${r.min} or more.`:r.max!=null&&v>r.max?`Enter ${r.max} or less.`:"";
+      if(bad){err.textContent=bad;err.hidden=false;return}}
+    if(btn&&btn.disabled&&ps)return;
+    save(r,{value:v})};
   if(inp){
     inp.addEventListener("input",update);
     inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&inp.tagName!=="WA-TEXTAREA"){e.preventDefault();commit()}
@@ -323,10 +335,14 @@ function wire(el,r){
       const v=String(inp.value||"").trim();
       if(!v){ps.className="pathstate";ps.innerHTML="";return}
       const d=await (await fetch("/api/browse?path="+encodeURIComponent(v))).json();
-      const kind=br.dataset.browse;
-      if(d.exists&&(kind==="dir")===d.is_dir){ps.className="pathstate ok";ps.innerHTML=`<span class="dot"></span><span>The ${kind==="dir"?"folder":"file"} exists.</span><code>${esc(d.path)}</code>`}
-      else if(d.exists){ps.className="pathstate bad";ps.innerHTML=`<span class="dot"></span><span>This is a ${d.is_dir?"folder":"file"}, not a ${kind==="dir"?"folder":"file"}.</span><code>${esc(d.path)}</code>`}
-      else{ps.className="pathstate new";ps.innerHTML=`<span class="dot"></span><span>This ${kind==="dir"?"folder":"file"} does not exist yet.</span><code>${esc(d.path)}</code>`}
+      const kind=br.dataset.browse, word=kind==="dir"?"folder":"file";
+      /* A setting declared as directory or file must point at one that exists, or the save is refused. */
+      const strict=r.type==="directory"||r.type==="file";
+      const block=on=>{if(strict&&btn)btn.disabled=on||!dirty()};
+      if(d.exists&&(kind==="dir")===d.is_dir){ps.className="pathstate ok";ps.innerHTML=`<span class="dot"></span><span>The ${word} exists.</span><code>${esc(d.path)}</code>`;block(false)}
+      else if(d.exists){ps.className="pathstate bad";ps.innerHTML=`<span class="dot"></span><span>This is a ${d.is_dir?"folder":"file"}, not a ${word}.</span><code>${esc(d.path)}</code>`;block(true)}
+      else if(strict){ps.className="pathstate bad";ps.innerHTML=`<span class="dot"></span><span>This ${word} does not exist. This setting needs a ${word} that exists: make it first, or pick one with Browse.</span><code>${esc(d.path)}</code>`;block(true)}
+      else{ps.className="pathstate new";ps.innerHTML=`<span class="dot"></span><span>This ${word} does not exist yet.</span><code>${esc(d.path)}</code>`}
     },180);
   }
   checkPath();
@@ -362,7 +378,9 @@ function showDir(d){
   $("#ppath").textContent=PK.kind==="dir"?d.shown:(PK.picked||"Pick a file");
   $("#puse").disabled=PK.kind==="file"&&!PK.picked;
 }
-function usePicked(){const v=PK.kind==="dir"?PK.at.shown:PK.picked;if(!v)return;$("#picker").open=false;PK.done&&PK.done(v)}
+/* The full path, never ~/…: Claude Code puts the value into a skill as it is, without expanding ~. */
+const fullPath=v=>DATA&&DATA.home&&(v==="~"||v.startsWith("~/"))?DATA.home+v.slice(1):v;
+function usePicked(){const v=PK.kind==="dir"?PK.at.path:fullPath(PK.picked);if(!v)return;$("#picker").open=false;PK.done&&PK.done(v)}
 $("#puse").addEventListener("click",usePicked);
 $("#pcancel").addEventListener("click",()=>{$("#picker").open=false});
 $("#phidden").addEventListener("change",async()=>{PK.hidden=$("#phidden").checked;if(PK.at)showDir(await browse(PK.at.shown))});

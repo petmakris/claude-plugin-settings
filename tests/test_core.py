@@ -285,5 +285,182 @@ class CliTest(Fixture):
         self.assertIn('backdrop = "mist"  [default]', out.getvalue())
 
 
+def page_text():
+    return server.page_html()
+
+
+class GuardTest(Fixture):
+    """One test per problem the bulldozer run of 7 December 2026 found."""
+
+    def check(self, *args):
+        out, err = io.StringIO(), io.StringIO()
+        from contextlib import redirect_stderr
+        with redirect_stdout(out), redirect_stderr(err):
+            code = cli.main(["check", *args])
+        return code, out.getvalue() + err.getvalue()
+
+    # J3-1: an invalid settings.json is reported, not shown as "nothing saved"
+    def test_invalid_settings_is_reported_and_named_on_save(self):
+        write(self.main["settings"], '{"pluginConfigs": {"looks@inline": {"options": {"grain": "strong"}}},')
+        problem = self.state()["settings_problem"]
+        self.assertIn("is not valid JSON", problem)
+        with self.assertRaises(ValueError) as e:
+            self.apply("grain", ["looks@inline"], "plain")
+        self.assertIn("settings.json is not valid JSON", str(e.exception))
+
+    def test_empty_settings_saves_like_a_new_file(self):
+        write(self.main["settings"], "")
+        self.assertEqual(self.state()["settings_problem"], "")
+        self.apply("grain", ["looks@inline"], "plain")
+        self.assertEqual(read(self.main["settings"])["pluginConfigs"]["looks@inline"]["options"], {"grain": "plain"})
+
+    # J3-2: a read-only settings.json is never replaced
+    def test_read_only_settings_is_not_replaced(self):
+        if os.geteuid() == 0:
+            self.skipTest("root can write any file")
+        path = self.main["settings"]
+        with open(path) as f:
+            before = f.read()
+        os.chmod(path, 0o444)
+        self.addCleanup(os.chmod, path, 0o644)
+        with self.assertRaises(PermissionError) as e:
+            self.apply("grain", ["looks@inline"], "plain")
+        self.assertIn("read-only", str(e.exception))
+        with open(path) as f:
+            self.assertEqual(f.read(), before)
+
+    # J4-3: a directory or file value is saved with ~ expanded, as Claude Code does not expand it
+    def test_directory_value_is_saved_without_tilde(self):
+        man = read(f"{self.looks}/.claude-plugin/plugin.json")
+        man["userConfig"]["where"] = {"type": "directory", "default": "~"}
+        write(f"{self.looks}/.claude-plugin/plugin.json", man)
+        os.makedirs(f"{self.home}/work")
+        old = os.environ.get("HOME")
+        os.environ["HOME"] = self.home
+        self.addCleanup(lambda: os.environ.__setitem__("HOME", old) if old else os.environ.pop("HOME"))
+        self.apply("where", ["looks@inline"], "~/work")
+        self.assertEqual(read(self.main["settings"])["pluginConfigs"]["looks@inline"]["options"]["where"],
+                         f"{self.home}/work")
+
+    def test_picker_hands_back_the_full_path(self):
+        self.assertIn('PK.kind==="dir"?PK.at.path:fullPath(PK.picked)', page_text())
+
+    # J4-1 and J4-2: a declared folder that does not exist stops Save, and a wrong kind says so
+    def test_wrong_kind_of_path_is_named(self):
+        from claude_plugin_settings import check_settings
+        write(f"{self.home}/afile", "x")
+        self.assertEqual(check_settings.value_faults({"type": "directory"}, f"{self.home}/afile"),
+                         [f"{self.home}/afile is a file, not a directory"])
+        self.assertEqual(check_settings.value_faults({"type": "file"}, self.home),
+                         [f"{self.home} is a directory, not a file"])
+
+    def test_missing_declared_folder_blocks_save_on_the_page(self):
+        html = page_text()
+        self.assertIn("This setting needs a ${word} that exists", html)
+        self.assertIn("block(true)", html)
+
+    # J5-1: a plugin whose plugin.json cannot be used says why
+    def test_unusable_plugin_json_is_explained(self):
+        bad = f"{self.home}/plugins/bad"
+        write(f"{bad}/.claude-plugin/plugin.json", '{"name": "bad", "userConfig": {')
+        listed = f"{self.home}/plugins/listed"
+        write(f"{listed}/.claude-plugin/plugin.json", {"name": "listed", "userConfig": ["a"]})
+        plain = f"{self.home}/plugins/plain"
+        os.makedirs(plain)
+        s = core.state(self.main, [bad, listed, plain], self.storage)
+        problems = {p["name"]: p["problem"] for p in s["plugins"]}
+        self.assertIn("not valid JSON", problems["bad"])
+        self.assertIn("userConfig", problems["listed"])
+        self.assertEqual(problems["plain"], "")
+        self.assertIn("x.problem", page_text())
+
+    # J6-1: the loose-skills page names this account's own folder
+    def test_loose_skills_folder_is_the_accounts_own(self):
+        html = page_text()
+        self.assertNotIn('"~/.claude/skills"', html)
+        self.assertIn('s.account.folders[0]+"/skills"', html)
+
+    # J6-2: a folded YAML description is read whole
+    def test_folded_description_is_read(self):
+        write(f"{self.home}/.claude/skills/fold/SKILL.md",
+              "---\nname: fold\ndescription: >\n  Keeps notes\n  for later.\nother: x\n---\nbody")
+        loose = {x["name"]: x["description"] for x in self.state()["loose"]}
+        self.assertEqual(loose["fold"], "Keeps notes for later.")
+
+    # J7-1: a secret of only spaces is refused, and spaces around one are dropped
+    def test_secret_of_spaces_is_refused_and_trimmed(self):
+        with self.assertRaises(ValueError):
+            self.apply("token", ["looks@inline"], "   ")
+        self.apply("token", ["looks@inline"], " s3cret\n")
+        creds = read(f"{self.home}/.claude/.credentials.json")
+        self.assertEqual(creds["pluginSecrets"]["looks@inline"]["token"], "s3cret")
+
+    # J8-1 to J8-4: the check names the file instead of printing a traceback
+    def test_check_wrong_shapes_give_a_message_not_a_traceback(self):
+        listed = f"{self.home}/plugins/listed"
+        write(f"{listed}/.claude-plugin/plugin.json", {"name": "listed", "userConfig": ["a"]})
+        code, out = self.check(listed, "--settings", self.main["settings"])
+        self.assertEqual(code, 1)
+        self.assertNotIn("Traceback", out)
+        self.assertIn("userConfig", out)
+        for bad in ([], {"pluginConfigs": {"looks@inline": "x"}}, {"pluginConfigs": {"looks@inline": {"options": []}}}):
+            write(self.main["settings"], bad)
+            code, out = self.check(self.looks, "--settings", self.main["settings"], "--credentials", f"{self.home}/none.json")
+            self.assertEqual(code, 1, out)
+            self.assertIn("settings.json", out)
+        write(self.main["settings"], {})
+        write(f"{self.home}/creds.json", [1])
+        code, out = self.check(self.looks, "--settings", self.main["settings"], "--credentials", f"{self.home}/creds.json")
+        self.assertIn("unknown", out)
+        man = read(f"{self.looks}/.claude-plugin/plugin.json")
+        man["userConfig"]["width"]["min"] = "10"
+        write(f"{self.looks}/.claude-plugin/plugin.json", man)
+        code, out = self.check(self.looks, "--settings", self.main["settings"], "--credentials", f"{self.home}/none.json")
+        self.assertIn("is not a number", out)
+
+    # J8-5: a settings file that is not there is said, never a silent "ok"
+    def test_check_says_when_settings_is_missing(self):
+        code, out = self.check(self.looks, "--settings", f"{self.home}/typo.json")
+        self.assertEqual(code, 1)
+        self.assertIn("typo.json does not exist", out)
+        env = {"CLAUDE_CONFIG_DIR": f"{self.home}/.claude-new", "HOME": self.home}
+        from claude_plugin_settings import check_settings
+        out = io.StringIO()
+        with redirect_stdout(out):
+            check_settings.main([self.looks, "--credentials", f"{self.home}/none.json"], env)
+        self.assertIn("does not exist yet, so nothing is saved", out.getvalue())
+
+    # J9-1 and J9-3: the hash keeps "+", an unknown account falls back, a hash edit is followed
+    def test_page_hash_handling(self):
+        html = page_text()
+        self.assertNotIn("new URLSearchParams(location.hash", html)
+        self.assertIn("decodeURIComponent", html)
+        self.assertIn('addEventListener("hashchange"', html)
+        self.assertIn("r.status===404&&ACCOUNT", html)
+
+    # J1-2, J2-1: rows fit a 390 px screen; a long default does not make a wide Reset button
+    def test_page_fits_a_phone(self):
+        html = page_text()
+        self.assertIn(".grid{grid-template-columns:minmax(0,1fr)}", html)
+        self.assertIn(".row{grid-template-columns:minmax(0,1fr)", html)
+        self.assertIn('Reset to ${short?esc(def):"the default"}', html)
+
+    # J3-1 on the page
+    def test_page_shows_the_settings_problem(self):
+        self.assertIn("s.settings_problem", page_text())
+
+
+class GuardServerTest(ServerTest):
+    # J10-1: a proxy that rewrites Host but sends X-Forwarded-Host can save; a refusal says why
+    def test_proxy_host_and_refusal_message(self):
+        body = {"account": "default+work", "key": "grain", "plugins": ["looks@inline"], "value": "strong"}
+        code, out = self.post(body, {"X-Settings-Page": "1", "Origin": "https://claude-settings.example.com",
+                                     "X-Forwarded-Host": "claude-settings.example.com"})
+        self.assertEqual(code, 200, out)
+        code, out = self.post(body, {"X-Settings-Page": "1", "Origin": "https://claude-settings.example.com"})
+        self.assertEqual(code, 403)
+        self.assertIn("pass the Host header", out["error"])
+
+
 if __name__ == "__main__":
     unittest.main()
