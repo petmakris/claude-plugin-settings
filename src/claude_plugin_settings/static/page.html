@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude settings</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%2313233A'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23F59E0B'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>/*BACKDROP*/</style>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#14202E;-webkit-font-smoothing:antialiased;min-height:100vh}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid #3B5BA5;outline-offset:2px}
+.top{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid rgba(20,32,46,.08);flex-wrap:wrap}
+.top h1{margin:0;font-size:18px}
+.top .sub{font-size:13px;color:#4A5868}
+.mach{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mc{font-size:12px;font-weight:600;border:1px solid rgba(20,32,46,.12);background:#fff;border-radius:999px;padding:5px 10px;display:flex;gap:6px;align-items:center}
+.mc i{width:8px;height:8px;border-radius:50%;background:#2FA36B;display:inline-block}
+.mc.acc{padding:3px}
+.mc.acc .tg{gap:3px}
+.mc.acc .tg button{padding:4px 10px}
+.wrap{display:grid;grid-template-columns:270px 1fr;gap:20px;padding:20px 24px;max-width:1280px}
+nav{display:flex;flex-direction:column;gap:14px}
+.grp{background:#fff;border:1px solid rgba(20,32,46,.10);border-radius:12px;padding:10px}
+.gh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:4px 6px 8px}
+.gh b{font-size:13px;overflow-wrap:anywhere}
+.gh code{font:11px 'JetBrains Mono',monospace;color:#5B6B80;white-space:nowrap}
+.it{display:flex;justify-content:space-between;width:100%;border:0;background:transparent;text-align:left;padding:7px 8px;border-radius:7px;font-size:14px;color:#14202E}
+.it:hover{background:#F1F4F8}
+.it.on{background:#13233A;color:#fff}
+.it .n{font-size:11px;font-weight:700;background:#F59E0B;color:#13233A;border-radius:999px;padding:1px 7px}
+.it .z{font-size:12px;color:#5F6D7E}
+.it.on .z{color:#9FB4CB}
+main{display:flex;flex-direction:column;gap:14px;min-width:0}
+.head h2{margin:0;font-size:22px}
+.head p{margin:4px 0 0;color:#3F4D5E;font-size:14px}
+.used{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.used span{font:12px 'JetBrains Mono',monospace;background:rgba(59,91,165,.10);color:#2B4A8F;border-radius:6px;padding:3px 7px}
+.card{background:#fff;border:1px solid rgba(20,32,46,.10);border-radius:12px;padding:18px 20px}
+.row{display:grid;grid-template-columns:240px 1fr;gap:18px;align-items:start;padding:14px 0;border-top:1px solid #EEF1F5}
+.row:first-child{border-top:0;padding-top:2px}
+.lab b{font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lab p{margin:3px 0 0;font-size:13px;color:#4A5868;line-height:1.45}
+.lab code{font:11.5px 'JetBrains Mono',monospace;color:#5B6B80;overflow-wrap:anywhere}
+.chg{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:#FDF0D5;color:#8A5A00;border-radius:5px;padding:2px 6px}
+.chg.sec{background:#E8EEF8;color:#2B4A8F}
+.reset{border:0;background:transparent;color:#3B5BA5;font-size:12.5px;padding:0;text-decoration:underline;text-underline-offset:2px;margin-top:6px}
+.tg{display:flex;flex-wrap:wrap;gap:6px;align-self:start;align-items:flex-start}
+.tg button{border:1px solid #C9D2DE;background:#fff;border-radius:8px;padding:7px 13px;font-size:13px;font-weight:600;color:#13233A}
+.tg button.sel{background:#13233A;color:#fff;border-color:#13233A}
+.sw{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.s{border:2px solid transparent;border-radius:10px;padding:0;background:transparent;text-align:left;color:#14202E}
+.s .c{height:54px;border-radius:8px;border:1px solid rgba(20,32,46,.12);min-height:0}
+.s span{display:block;font-size:12.5px;font-weight:600;margin:5px 2px 2px}
+.s em{font-style:normal;font-size:11px;color:#5B6B80;margin-left:2px}
+.s.sel{border-color:#13233A;padding:3px}
+.menu{position:relative;display:inline-block}
+.mbtn{border:1px solid #C9D2DE;background:#fff;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;min-width:160px;text-align:left;color:#13233A}
+.mbtn:after{content:"▾";float:right;color:#5B6B80;margin-left:12px}
+.mlist{position:absolute;top:38px;left:0;background:#fff;border:1px solid #C9D2DE;border-radius:9px;box-shadow:0 12px 30px rgba(20,32,46,.15);padding:4px;display:none;z-index:5;min-width:200px;max-height:320px;overflow:auto}
+.mlist.open{display:block}
+.mlist button{display:flex;justify-content:space-between;width:100%;border:0;background:transparent;padding:7px 10px;border-radius:6px;font-size:13px;text-align:left;color:#14202E}
+.mlist button:hover,.mlist button:focus{background:#F1F4F8;outline:0}
+.mlist button.sel:after{content:"✓";color:#13233A;font-weight:700}
+.prev{height:120px;border-radius:10px;border:1px solid rgba(20,32,46,.12);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:0}
+.prev .pc{background:#fff;border-radius:9px;padding:12px 16px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+.lock{font-size:12px;color:#4A5868;display:flex;gap:6px;align-items:center;background:#F4F6F9;border-radius:8px;padding:8px 10px;margin-top:8px}
+.edit{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.val{font:13px 'JetBrains Mono',monospace;background:#F4F6F9;border:1px solid #DCE2EA;border-radius:7px;padding:7px 10px;width:100%;max-width:320px;color:#14202E}
+.btn{border:1px solid #13233A;background:#13233A;color:#fff;border-radius:8px;padding:7px 13px;font-size:13px;font-weight:600}
+.btn.ghost{background:#fff;color:#13233A;border-color:#C9D2DE}
+.btn:disabled{opacity:.45;cursor:default}
+.note{font-size:12px;color:#4A5868;margin-top:6px}
+.note code{font:11.5px 'JetBrains Mono',monospace}
+.err{font-size:12.5px;color:#A1281D;margin-top:6px}
+.file{font:12px 'JetBrains Mono',monospace;color:#4A5868;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#13233A;color:#fff;border-radius:10px;padding:10px 16px;font-size:13px;display:none;box-shadow:0 12px 30px rgba(10,20,35,.3)}
+.toast.on{display:block}
+.toast.bad{background:#A1281D}
+.files{font:12px 'JetBrains Mono',monospace;color:#4A5868;line-height:1.8;padding:4px 6px;overflow-wrap:anywhere}
+.files b{font-family:Inter,system-ui,sans-serif;font-size:12px;color:#14202E}
+.off{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5F6D7E}
+.empty{color:#3F4D5E;font-size:14px}
+@media (max-width:820px){.wrap{grid-template-columns:1fr}.row{grid-template-columns:1fr;gap:8px}.sw{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body class="bd">
+<header class="top bd-on">
+  <div><h1>Claude settings</h1><div class="sub">The values your skills use on this computer. Each account and each computer keeps its own.</div></div>
+  <div class="mach" id="mach"></div>
+</header>
+<div class="wrap">
+  <nav id="nav"></nav>
+  <main id="main"><p class="empty bd-on">Reading the settings…</p></main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+const LOOKS=["mist","haze","frost","snow","slate","storm","dusk","graphite","slate-night","abyss"];
+const GRAINS=["plain","whisper","soft","medium","strong"];
+let DATA=null, ACCOUNT="", PAGE="", MENU=null;
+
+const $=(s,el=document)=>el.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const tilde=p=>DATA&&DATA.home&&String(p).startsWith(DATA.home)?"~"+String(p).slice(DATA.home.length):p;
+const shown=v=>v===null||v===undefined?"":Array.isArray(v)?v.join(", "):typeof v==="boolean"?(v?"On":"Off"):String(v);
+const isLook=r=>r.options&&r.options.length>4&&r.options.every(o=>LOOKS.includes(o));
+const isGrain=r=>r.options&&r.options.every(o=>GRAINS.includes(o));
+const cap=s=>String(s).charAt(0).toUpperCase()+String(s).slice(1);
+
+function toast(text,bad){const t=$("#toast");t.textContent=text;t.classList.toggle("bad",!!bad);t.classList.add("on");
+  clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),bad?4000:1800)}
+
+async function load(){
+  const r=await fetch("/api/state"+(ACCOUNT?"?account="+encodeURIComponent(ACCOUNT):""));
+  DATA=await r.json();
+  if(!r.ok){toast(DATA.error||"Could not read the settings",true);return}
+  if(DATA.state)ACCOUNT=DATA.state.account.id;
+  const pages=DATA.state?DATA.state.pages:[];
+  if(!pages.find(p=>p.id===PAGE))PAGE=pages.length?pages[0].id:"";
+  draw();
+}
+
+async function save(row,body){
+  const r=await fetch("/api/set",{method:"POST",headers:{"Content-Type":"application/json","X-Settings-Page":"1"},
+    body:JSON.stringify(Object.assign({account:ACCOUNT,key:row.key,plugins:row.plugins},body))});
+  const out=await r.json().catch(()=>({error:"no answer"}));
+  if(!r.ok){toast(out.error||"Not saved",true);return false}
+  const names=out.names||[];
+  toast((body.reset?"Reset":"Saved")+" for "+names.join(" and ")+" on this computer.");
+  await load();return true;
+}
+
+function rows(){return DATA&&DATA.state?DATA.state.rows:[]}
+function rowOf(k){return rows().find(r=>r.key===k)}
+function changedIn(p){return p.keys.filter(k=>{const r=rowOf(k);return r&&r.changed&&!r.sensitive}).length}
+
+function drawTop(){
+  const m=$("#mach");
+  let h=`<span class="mc"><i></i>This computer: ${esc(DATA.computer)}</span>`;
+  if(DATA.accounts.length>1){
+    h+=`<span class="mc acc"><span class="tg">`+DATA.accounts.map(a=>
+      `<button data-acc="${esc(a.id)}" class="${a.id===ACCOUNT?"sel":""}" title="${esc(a.names.join(", "))}">${esc(a.names.join(" + "))}</button>`).join("")+`</span></span>`;
+  }else if(DATA.accounts.length===1){
+    h+=`<span class="mc">${esc(DATA.accounts[0].names.join(" + "))}</span>`;
+  }
+  m.innerHTML=h;
+  m.querySelectorAll("[data-acc]").forEach(b=>b.onclick=()=>{if(b.dataset.acc!==ACCOUNT){ACCOUNT=b.dataset.acc;PAGE="";load()}});
+}
+
+function drawNav(){
+  const s=DATA.state, nav=$("#nav");
+  const groups=[];
+  for(const p of s.pages){let g=groups.find(x=>x.name===p.group);if(!g){g={name:p.group,pages:[]};groups.push(g)}g.pages.push(p)}
+  let h=groups.map(g=>{
+    const plug=s.plugins.find(p=>p.id===g.name);
+    const tag=g.name==="shared"||g.name==="Used by several plugins"?"written to each":plug&&!plug.enabled?'<span class="off">off</span>':"plugin";
+    const title=plug?plug.name:g.name;
+    return `<div class="grp"><div class="gh"><b title="${esc(plug?plug.id:"")}">${esc(title)}</b><code>${tag}</code></div>`+
+      g.pages.map(p=>{const n=changedIn(p), sec=p.keys.every(k=>(rowOf(k)||{}).sensitive);
+        return `<button class="it${p.id===PAGE?" on":""}" data-page="${esc(p.id)}">${esc(p.title)} ${sec?'<span class="z">🔒</span>':n?`<span class="n">${n}</span>`:'<span class="z">0</span>'}</button>`}).join("")+`</div>`}).join("");
+  const none=s.plugins.filter(p=>!p.keys.length).length;
+  h+=`<div class="grp files"><b>Saved by Claude Code in</b><br>${esc(tilde(s.account.settings))}<br>→ pluginConfigs<br>Secrets: ${esc(tilde(s.secrets))}`+
+     (none?`<br><b>${none} more plugin${none>1?"s":""}</b> declare no settings`:"")+`</div>`;
+  nav.innerHTML=h;
+  nav.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{PAGE=b.dataset.page;draw()});
+}
+
+function control(r){
+  const o=r.options;
+  if(r.sensitive){
+    const st=r.stored===null?"Cannot read the secure storage":r.stored?"A value is stored":"No value stored";
+    return `<div class="edit"><input class="val" type="password" autocomplete="new-password" data-in placeholder="${esc(st)}">
+      <button class="btn" data-save disabled>Save</button>${r.stored?'<button class="btn ghost" data-remove>Remove</button>':""}</div>
+      <div class="note">${esc(st)}. The value is never shown here.</div>`;
+  }
+  if(r.type==="boolean"){
+    const v=r.value===true||r.value==="true";
+    return `<div class="tg">${[["On",true],["Off",false]].map(([l,b])=>`<button data-pick='${JSON.stringify(b)}' class="${v===b?"sel":""}">${l}</button>`).join("")}</div>`;
+  }
+  if(o&&r.multiple){
+    const cur=Array.isArray(r.value)?r.value:[];
+    return `<div class="tg">${o.map(x=>`<button data-multi="${esc(x)}" class="${cur.includes(x)?"sel":""}" aria-pressed="${cur.includes(x)}">${esc(x)}</button>`).join("")}</div>`;
+  }
+  if(o&&isLook(r)){
+    return `<div class="sw">${o.map(x=>`<button class="s${x===r.value?" sel":""}" data-pick='${esc(JSON.stringify(x))}'><div class="c bd bd-scroll bd-${esc(x)}"></div><span>${esc(x)}${x===r.default?" <em>default</em>":""}</span></button>`).join("")}</div>`;
+  }
+  if(o&&o.length<=4){
+    return `<div class="tg">${o.map(x=>`<button data-pick='${esc(JSON.stringify(x))}' class="${x===r.value?"sel":""}">${esc(cap(x))}</button>`).join("")}</div>`;
+  }
+  if(o){
+    return `<div class="menu"><button class="mbtn" data-menu aria-haspopup="listbox" aria-expanded="false">${esc(cap(shown(r.value)))}</button>
+      <div class="mlist" role="listbox">${o.map(x=>`<button role="option" data-pick='${esc(JSON.stringify(x))}' class="${x===r.value?"sel":""}" aria-selected="${x===r.value}">${esc(cap(x))}</button>`).join("")}</div></div>`;
+  }
+  const kind=r.type==="number"?"number":"text";
+  const lim=(r.min!==null&&r.min!==undefined?` min="${esc(r.min)}"`:"")+(r.max!==null&&r.max!==undefined?` max="${esc(r.max)}"`:"");
+  return `<div class="edit"><input class="val" type="${kind}"${lim} data-in value="${esc(shown(r.value))}" placeholder="${r.type==="directory"?"a folder":r.type==="file"?"a file":"(not set)"}">
+    <button class="btn" data-save disabled>Save</button></div>`;
+}
+
+function rowHtml(r){
+  const badge=r.sensitive?'<span class="chg sec">Secret</span>':r.changed?'<span class="chg">Changed</span>':"";
+  const reset=!r.sensitive&&r.saved?`<br><button class="reset" data-reset>Reset to ${esc(shown(r.default)||"no value")}</button>`:"";
+  const notes=[];
+  if(r.differs)notes.push("The plugins hold different values; saving writes this one to each.");
+  if(r.variables.length)notes.push(`Programs get it as <code>${r.variables.map(esc).join("</code>, <code>")}</code>; a variable already set in the shell wins.`);
+  if(r.plugins.length>1)notes.push(`Written to ${r.plugins.map(p=>`<code>${esc(p)}</code>`).join(", ")}.`);
+  return `<div class="row" data-key="${esc(r.key)}">
+    <div class="lab"><b>${esc(r.title)} ${badge}</b>${r.description?`<p>${esc(r.description)}</p>`:""}<code>${esc(r.key)}</code>${reset}</div>
+    <div>${control(r)}${notes.map(n=>`<div class="note">${n}</div>`).join("")}<div class="err" hidden></div></div></div>`;
+}
+
+function previewHtml(keys){
+  const look=keys.map(rowOf).find(r=>r&&isLook(r));
+  if(!look)return "";
+  const grain=rows().find(r=>r!==look&&r.options&&isGrain(r)&&r.plugins.some(p=>look.plugins.includes(p)));
+  const cls=`bd bd-scroll bd-${look.value}`+(grain?` bd-${grain.value}`:"");
+  return `<div class="row"><div class="lab"><b>Preview</b><p>A card on the backdrop you picked.</p></div>
+    <div class="prev ${esc(cls)}"><div class="pc">A card on the page</div></div></div>`;
+}
+
+function drawMain(){
+  const s=DATA.state, main=$("#main");
+  const page=s.pages.find(p=>p.id===PAGE);
+  if(!page){
+    main.innerHTML=`<div class="head bd-on"><h2>No settings</h2><p>No plugin of ${esc(s.account.names.join(" and "))} declares settings (userConfig). A plugin loaded with <code>claude --plugin-dir</code> shows here when this page is started with the same <code>--plugin-dir</code>.</p></div>`;
+    return;
+  }
+  const rs=page.keys.map(rowOf).filter(Boolean);
+  const users=[...new Set(rs.flatMap(r=>r.users))].sort();
+  const plugs=[...new Set(rs.flatMap(r=>r.plugins))];
+  const plugName=page.group==="Used by several plugins"?"":(s.plugins.find(p=>p.id===page.group)||{}).name;
+  const intro=page.id==="shared"?"Settings several plugins declare. Each change is written to every one of them.":
+    page.title==="Other settings"?`Settings of ${esc(plugName)} that no single skill owns.`:`Settings the ${esc(page.title)} skill of ${esc(plugName)} uses.`;
+  main.innerHTML=`<section class="page"><div class="head bd-on"><h2>${esc(page.title)}</h2><p>${intro}</p>`+
+    (users.length?`<div class="used">${users.map(u=>`<span>${esc(u)}</span>`).join("")}</div>`:"")+`</div>
+    <div class="card">${rs.map(rowHtml).join("")}${previewHtml(page.keys)}</div>
+    <div class="file bd-on"><span>settings.json · pluginConfigs · ${plugs.map(esc).join(", ")}</span><span>Defaults come from each plugin</span></div></section>`;
+  main.querySelectorAll(".row[data-key]").forEach(el=>wire(el,rowOf(el.dataset.key)));
+}
+
+function wire(el,r){
+  const err=$(".err",el);
+  const fail=t=>{err.textContent=t;err.hidden=false};
+  const go=async body=>{err.hidden=true;await save(r,body)};
+  el.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{closeMenu();go({value:JSON.parse(b.dataset.pick)})});
+  el.querySelectorAll("[data-multi]").forEach(b=>b.onclick=()=>{
+    const cur=new Set(Array.isArray(r.value)?r.value:[]);const x=b.dataset.multi;cur.has(x)?cur.delete(x):cur.add(x);
+    go({value:r.options.filter(o=>cur.has(o))})});
+  const reset=$("[data-reset]",el);if(reset)reset.onclick=()=>go({reset:true});
+  const rm=$("[data-remove]",el);if(rm)rm.onclick=()=>go({reset:true});
+  const inp=$("[data-in]",el), sv=$("[data-save]",el);
+  if(inp&&sv){
+    const start=inp.value;
+    inp.oninput=()=>{sv.disabled=r.sensitive?inp.value==="":inp.value===start};
+    const send=()=>{if(sv.disabled)return;if(r.type==="number"&&inp.value!==""&&isNaN(Number(inp.value))){fail("Not a number.");return}
+      go({value:inp.value})};
+    sv.onclick=send;
+    inp.onkeydown=e=>{if(e.key==="Enter")send()};
+  }
+  const mb=$("[data-menu]",el);
+  if(mb){mb.onclick=e=>{e.stopPropagation();const l=mb.nextElementSibling;MENU===l?closeMenu():openMenu(mb,l)}}
+}
+
+function openMenu(btn,list){closeMenu();MENU=list;list.classList.add("open");btn.setAttribute("aria-expanded","true");
+  (list.querySelector(".sel")||list.querySelector("button")).focus()}
+function closeMenu(){if(!MENU)return;MENU.classList.remove("open");const b=MENU.previousElementSibling;b.setAttribute("aria-expanded","false");MENU=null}
+document.addEventListener("click",e=>{if(MENU&&!MENU.contains(e.target))closeMenu()});
+document.addEventListener("keydown",e=>{
+  if(!MENU)return;
+  if(e.key==="Escape"){const b=MENU.previousElementSibling;closeMenu();b.focus();return}
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const items=[...MENU.querySelectorAll("button")];
+    let i=items.indexOf(document.activeElement);i=e.key==="ArrowDown"?Math.min(items.length-1,i+1):Math.max(0,i-1);items[i].focus()}
+});
+
+function draw(){
+  drawTop();
+  if(!DATA.state){$("#nav").innerHTML="";$("#main").innerHTML=`<div class="head bd-on"><h2>No Claude account</h2><p>No ~/.claude or ~/.claude-* folder on this computer.</p></div>`;return}
+  drawNav();drawMain();
+}
+load().catch(e=>toast("Could not read the settings: "+e,true));
+</script>
+</body>
+</html>

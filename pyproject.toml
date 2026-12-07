@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "claude-plugin-settings"
+version = "0.1.0"
+description = "A page that shows and changes the settings (userConfig) of every Claude Code plugin on this computer, saved the way Claude Code saves them, and a check for one plugin."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [{ name = "Petros Makris" }]
+keywords = ["claude", "claude-code", "plugins", "settings", "userConfig"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Environment :: Web Environment",
+  "Topic :: Software Development",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/petmakris/claude-plugin-settings"
+Issues = "https://github.com/petmakris/claude-plugin-settings/issues"
+
+[project.scripts]
+claude-plugin-settings = "claude_plugin_settings.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/claude_plugin_settings"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md", "LICENSE", "pyproject.toml"]
