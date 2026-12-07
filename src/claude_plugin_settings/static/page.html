@@ -151,7 +151,12 @@ const plug=()=>plugins().find(p=>p.id===PLUG);
 const rowsOf=id=>S().rows.filter(r=>r.plugin===id);
 const rowById=id=>S().rows.find(r=>r.id===id);
 const pagesOf=id=>S().pages.filter(p=>p.plugin===id);
-const isLook=r=>r.options&&r.options.length>4&&r.options.every(o=>LOOKS.includes(o));
+const isLook=r=>Array.isArray(r.options)&&r.options.length>4&&r.options.every(o=>LOOKS.includes(o));
+/* Changed is what the Changed mark shows: a secret has its own mark, so it is not counted. */
+const isChanged=r=>r.changed&&!r.sensitive;
+/* Two plugins can share a name: one installed, one loaded with --plugin-dir. Then say which is which. */
+const source=x=>x.id.endsWith("@inline")?"loaded with --plugin-dir":"installed from "+x.id.slice(x.id.lastIndexOf("@")+1);
+const twin=x=>plugins().filter(y=>y.name===x.name).length>1;
 
 /* A path setting: declared directory or file, or text whose value looks like a path. */
 function pathKind(r){
@@ -207,15 +212,15 @@ $("#acc").addEventListener("change",e=>{const v=$("#acc").value;if(v&&v!==ACCOUN
 
 function drawPicker(){
   const p=PLUG==="loose"?null:plug(), s=S();
-  const changed=id=>rowsOf(id).filter(r=>r.changed&&!r.sensitive).length;
+  const changed=id=>rowsOf(id).filter(isChanged).length;
   $("#ptrig").innerHTML=p
-    ?`<div><b>${esc(p.name)}</b><small>${esc(p.owner||"no owner given")} · ${count(p.keys.length,"setting")} · ${changed(p.id)} changed</small></div><span class="chev">▾</span>`
+    ?`<div><b>${esc(p.name)}</b><small>${twin(p)?esc(source(p))+" · ":""}${esc(p.owner||"no owner given")} · ${count(p.keys.length,"setting")} · ${changed(p.id)} changed</small></div><span class="chev">▾</span>`
     :`<div><b>Skills outside a plugin</b><small>${count(s.loose.length,"skill")} in this account · no settings</small></div><span class="chev">▾</span>`;
   const dd=$("#pdd");
   dd.querySelectorAll("wa-dropdown-item,wa-divider,.mh").forEach(e=>e.remove());
   const withS=plugins().filter(x=>x.keys.length), none=plugins().filter(x=>!x.keys.length);
   let h=`<div class="mh">With settings</div>`+withS.map(x=>
-    `<wa-dropdown-item value="${esc(x.id)}" type="checkbox"${x.id===PLUG?" checked":""}>${esc(x.name)}<small slot="details">${count(x.keys.length,"setting")}</small></wa-dropdown-item>`).join("");
+    `<wa-dropdown-item value="${esc(x.id)}" type="checkbox"${x.id===PLUG?" checked":""}>${esc(x.name)}${twin(x)?`<br><small>${esc(source(x))}</small>`:""}<small slot="details">${count(x.keys.length,"setting")}</small></wa-dropdown-item>`).join("");
   h+=`<wa-divider></wa-divider><wa-dropdown-item value="loose" type="checkbox"${PLUG==="loose"?" checked":""}>Skills outside a plugin<small slot="details">${count(s.loose.length,"skill")}</small></wa-dropdown-item>`;
   if(none.length)h+=`<wa-divider></wa-divider><div class="mh">No settings</div>`+none.map(x=>
     `<wa-dropdown-item disabled${x.problem?` title="${esc(x.problem)}"`:""}>${esc(x.name)}${x.problem?`<br><small>${esc(x.problem)}</small>`:""}<small slot="details">${x.problem?"cannot read":x.enabled?"on":"off"}</small></wa-dropdown-item>`).join("");
@@ -233,7 +238,7 @@ function drawSide(){
   }
   const p=plug();
   el.innerHTML=`<div class="sidehead"><b>${esc(p.name)}</b>${p.version?`<span>v${esc(p.version)}</span>`:""}</div>
-    <div class="nav">${pagesOf(p.id).map(g=>{const n=g.keys.filter(k=>{const r=rowById(p.id+":"+k);return r&&r.changed}).length;
+    <div class="nav">${pagesOf(p.id).map(g=>{const n=g.keys.filter(k=>{const r=rowById(p.id+":"+k);return r&&isChanged(r)}).length;
       return `<button class="${g.id===PAGE?"on":""}" data-page="${esc(g.id)}">${esc(g.title)}<span class="n">${n}</span></button>`}).join("")}</div>
     <div class="files">Saved by Claude Code in<br>${esc(tilde(s.account.settings))}<br>→ pluginConfigs → ${esc(p.id)}<br>Secrets: ${esc(tilde(s.secrets))}</div>`;
   el.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{PAGE=b.dataset.page;draw()});
@@ -241,6 +246,7 @@ function drawSide(){
 
 function control(r){
   const v=r.value;
+  if(r.problem)return `<div class="err">This setting cannot be shown or saved: ${esc(r.problem)}.</div>`;
   if(r.sensitive){
     const st=r.stored===null?"Cannot read the secure storage":r.stored?"A value is stored":"No value stored";
     return `<div class="edit"><wa-input type="password" password-toggle class="mono" placeholder="${esc(st)}" autocomplete="new-password" data-in></wa-input>

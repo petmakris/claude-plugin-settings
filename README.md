@@ -50,7 +50,7 @@ The secure storage is the login keychain on macOS and `.credentials.json` in the
 - **A Changed mark and Reset.** A setting saved with a value other than its default is marked Changed. Reset removes the saved value, so the plugin's default applies again.
 - **One plugin at a time.** A menu at the top picks the plugin; its owner, version and folder show with it. Plugins can have different owners and nothing to do with each other, so each one stands alone: a change is saved to that plugin only, even when another plugin declares a setting with the same key.
 - **Skills outside a plugin.** The menu also lists the account's own skills (`<account>/skills/*/SKILL.md`). Claude Code gives settings only to plugins, so these have none; the page says so, and that moving a skill into a plugin is how it gets settings.
-- **A picker for folders and files.** A setting that holds a path (type `directory` or `file`, or text whose value starts with `~/` or `/`, or a key ending in `_dir`) gets a Browse button that opens a folder picker, and a line that says whether the path exists.
+- **A picker for folders and files.** A setting that holds a path (type `directory` or `file`, or text whose value starts with `~/` or `/`, or a key ending in `_dir`, `_home`, `_folder` or `_path`) gets a Browse button that opens a folder picker, and a line that says whether the path exists.
 
 The page saves only when you click Save, press Enter, or pick a choice. A choice of up to four options is a row of buttons, a longer one is a menu, a list of backdrop looks is a row of swatches, and a long text is a text box. Paths, numbers and short values are shown in a monospace font. A secret is never sent to the page: it only says whether a value is stored.
 
@@ -63,7 +63,15 @@ claude-plugin-settings [--port 8765] [--host 127.0.0.1] [--plugin-dir DIR ...]
 claude-plugin-settings check PLUGIN_DIR [--settings FILE] [--id ID] [--credentials FILE] [--json]
 ```
 
-The page listens on `127.0.0.1` only, unless you give `--host`. It accepts a save only from itself: the request must carry a header another web site cannot send without asking first, and the server never says yes to that.
+The page listens on `127.0.0.1` only, unless you give `--host`.
+
+| Variable | What it does |
+|---|---|
+| `CLAUDE_PLUGIN_SETTINGS_PORT` | the port when `--port` is not given |
+| `CLAUDE_PLUGIN_SETTINGS_DIRS` | more plugin folders, separated by `:` |
+| `CLAUDE_PLUGIN_SETTINGS_LOG` | when set, the server prints each request |
+
+The page accepts a save only from itself: the request must carry a header another web site cannot send without asking first, and the server never says yes to that.
 
 ## The check
 
