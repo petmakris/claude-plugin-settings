@@ -303,7 +303,7 @@ def render(report):
                 shown += f"; {row['variable']} is set and wins"
         else:
             value = row.get("value")
-            shown = "(no value)" if value is None else json.dumps(value)
+            shown = "(no value)" if value is None else json.dumps(value, ensure_ascii=False)
             shown += f"  [{row.get('source') or 'none'}]"
         lines.append(f"  {row['key']} = {shown}")
         for fault in row["faults"]:

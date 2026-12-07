@@ -430,6 +430,19 @@ class GuardTest(Fixture):
             check_settings.main([self.looks, "--credentials", f"{self.home}/none.json"], env)
         self.assertIn("does not exist yet, so nothing is saved", out.getvalue())
 
+    # J8-A1: the check prints a saved value as it is, not as \\u escapes
+    def test_check_prints_unicode_as_it_is(self):
+        self.apply("grain", ["looks@inline"], "soft")
+        data = read(self.main["settings"])
+        data["pluginConfigs"]["looks@inline"]["options"]["backdrop"] = "mist"
+        man = read(f"{self.looks}/.claude-plugin/plugin.json")
+        man["userConfig"]["hello"] = {"type": "string", "default": "x"}
+        write(f"{self.looks}/.claude-plugin/plugin.json", man)
+        data["pluginConfigs"]["looks@inline"]["options"]["hello"] = "Grüße 日本"
+        write(self.main["settings"], data)
+        code, out = self.check(self.looks, "--settings", self.main["settings"], "--credentials", f"{self.home}/none.json")
+        self.assertIn('hello = "Grüße 日本"', out)
+
     # J9-1 and J9-3: the hash keeps "+", an unknown account falls back, a hash edit is followed
     def test_page_hash_handling(self):
         html = page_text()
@@ -444,6 +457,8 @@ class GuardTest(Fixture):
         self.assertIn(".grid{grid-template-columns:minmax(0,1fr)}", html)
         self.assertIn(".row{grid-template-columns:minmax(0,1fr)", html)
         self.assertIn('Reset to ${short?esc(def):"the default"}', html)
+        # the input takes its own line on a phone; the rule must outrank ".edit>wa-input{flex:1}"
+        self.assertIn(".row .edit>wa-input,.row .edit>wa-number-input,.row .edit>wa-textarea{flex-basis:100%}", html)
 
     # J3-1 on the page
     def test_page_shows_the_settings_problem(self):
