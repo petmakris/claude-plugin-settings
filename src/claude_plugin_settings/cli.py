@@ -23,14 +23,20 @@ def main(argv=None):
         description="Serve a page that shows and changes the settings (userConfig) of every "
                     "Claude Code plugin each account on this computer has. "
                     "`claude-plugin-settings check PLUGIN_DIR` checks one plugin instead.")
-    parser.add_argument("--port", type=int, default=int(os.environ.get("CLAUDE_PLUGIN_SETTINGS_PORT", 8765)),
-                        help="port to listen on (default 8765)")
+    parser.add_argument("--port", type=int, default=None,
+                        help="port to listen on (default $CLAUDE_PLUGIN_SETTINGS_PORT, else 8765)")
     parser.add_argument("--host", default="127.0.0.1", help="address to listen on (default 127.0.0.1)")
     parser.add_argument("--plugin-dir", action="append", default=[], metavar="DIR",
                         help="a plugin folder loaded with `claude --plugin-dir`; repeat for more. "
                              f"Also read from ${ENV_DIRS}, separated by '{os.pathsep}'.")
     parser.add_argument("--version", action="version", version=__version__)
     args = parser.parse_args(argv)
+    if args.port is None:
+        env_port = os.environ.get("CLAUDE_PLUGIN_SETTINGS_PORT") or "8765"
+        try:
+            args.port = int(env_port)
+        except ValueError:
+            parser.error(f"CLAUDE_PLUGIN_SETTINGS_PORT={env_port!r} is not a port number")
     dirs = [d for d in os.environ.get(ENV_DIRS, "").split(os.pathsep) if d] + args.plugin_dir
     missing = [d for d in dirs if not os.path.isdir(os.path.expanduser(d))]
     for d in missing:

@@ -14,6 +14,8 @@ first, and this server never says yes.
 import json
 import os
 import socket
+import sys
+import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from urllib.parse import parse_qs, urlparse
@@ -81,6 +83,14 @@ class Handler(BaseHTTPRequestHandler):
         return core.find_accounts(self.home)
 
     def do_GET(self):
+        try:
+            self.get()
+        except Exception as e:
+            # One bad file must not leave the page waiting for an answer that never comes.
+            traceback.print_exc(file=sys.stderr)
+            self.send_json(500, {"error": f"The server failed ({type(e).__name__}: {e})"})
+
+    def get(self):
         url = urlparse(self.path)
         if url.path == "/":
             self.send(200, page_html(), "text/html; charset=utf-8")
@@ -145,8 +155,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(403, {"error": refusal})
             return
         try:
-            length = int(self.headers.get("Content-Length") or 0)
-            body = json.loads(self.rfile.read(min(length, 1 << 20)) or b"{}")
+            body = self.read_body()
             account = core.account_by_id(self.accounts(), body.get("account") or "")
             if account is None:
                 raise KeyError("no such account")
@@ -161,7 +170,32 @@ class Handler(BaseHTTPRequestHandler):
         except OSError as e:
             self.send_json(500, {"error": str(e)})
             return
+        except Exception as e:
+            # Whatever went wrong, the page gets an answer it can show.
+            traceback.print_exc(file=sys.stderr)
+            self.send_json(500, {"error": f"Not saved: the server failed ({type(e).__name__}: {e})"})
+            return
         self.send_json(200, {"ok": True, "written": written, "names": account["names"]})
+
+    def read_body(self):
+        """The POST body as a dict with the fields /api/set needs, or ValueError."""
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = -1
+        if length < 0:
+            raise ValueError("the request has no valid Content-Length")
+        if length > 1 << 20:
+            raise ValueError("the request is too large")
+        body = json.loads(self.rfile.read(length) or b"{}")
+        if not isinstance(body, dict):
+            raise ValueError("the request must be a JSON object")
+        if not isinstance(body.get("account") or "", str) or not isinstance(body.get("key"), str):
+            raise ValueError("account and key must be text")
+        plugins = body.get("plugins") or []
+        if not isinstance(plugins, list) or not all(isinstance(x, str) for x in plugins):
+            raise ValueError("plugins must be a list of plugin ids")
+        return body
 
 
 def serve(host="127.0.0.1", port=8765, plugin_dirs=(), home=None):
@@ -169,7 +203,11 @@ def serve(host="127.0.0.1", port=8765, plugin_dirs=(), home=None):
         "plugin_dirs": tuple(os.path.abspath(os.path.expanduser(d)) for d in plugin_dirs),
         "home": home,
     })
-    httpd = ThreadingHTTPServer((host, port), handler)
+    try:
+        httpd = ThreadingHTTPServer((host, port), handler)
+    except OSError as e:
+        print(f"claude-plugin-settings: cannot listen on {host}:{port}: {e.strerror or e}", file=sys.stderr)
+        return 1
     shown = "localhost" if host in ("127.0.0.1", "::1", "") else host
     print(f"Claude plugin settings: http://{shown}:{httpd.server_address[1]}/", flush=True)
     try:

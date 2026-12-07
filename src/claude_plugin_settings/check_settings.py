@@ -30,6 +30,7 @@ unchanged from the env repo's claude/plugin-settings/.
 import argparse
 import hashlib
 import json
+import math
 import os
 import subprocess
 import sys
@@ -152,13 +153,12 @@ def type_fault(spec, value):
     if kind == "number":
         if isinstance(value, bool):
             return f"{value!r} is not a number"
-        if isinstance(value, (int, float)):
-            return None
         try:
-            float(value)
-            return None
-        except (TypeError, ValueError):
+            number = float(value)
+        except (TypeError, ValueError, OverflowError):
             return f"{value!r} is not a number"
+        # JSON has no NaN or Infinity: Claude Code drops a settings.json that holds one.
+        return None if math.isfinite(number) else f"{value!r} is not a number"
     if spec.get("multiple") and isinstance(value, list):
         return None if all(isinstance(v, str) for v in value) else f"{value!r} is not a list of text"
     if not isinstance(value, str):

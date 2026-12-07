@@ -12,12 +12,16 @@ This module reads and writes the same places. Python 3.9 standard library only.
 import glob
 import hashlib
 import json
+import math
 import os
 import re
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unicodedata
+from contextlib import contextmanager
 
 from . import check_settings
 
@@ -231,8 +235,49 @@ def keychain_service(folder, home=None):
     return service
 
 
+@contextmanager
+def storage_lock(folder, wait=10.0, stale=15.0):
+    """Hold the lock Claude Code takes before it writes its secure storage.
+
+    Claude Code locks `<account folder>/.storage-write` with proper-lockfile:
+    the lock is the folder `.storage-write.lock`, made with mkdir, and one
+    older than 15 seconds is stale. Taking the same lock means a secret saved
+    here never overwrites a token Claude Code is refreshing at that moment.
+    """
+    lock = os.path.join(folder, ".storage-write.lock")
+    deadline = time.monotonic() + wait
+    while True:
+        try:
+            os.mkdir(lock)
+            break
+        except FileExistsError:
+            try:
+                age = time.time() - os.stat(lock).st_mtime
+            except FileNotFoundError:
+                continue
+            if age > stale:
+                try:
+                    os.rmdir(lock)
+                except OSError:
+                    pass
+                continue
+            if time.monotonic() > deadline:
+                raise OSError(f"Claude Code is writing its secure storage ({lock} is held), "
+                              "so the secret was not saved. Try again.")
+            time.sleep(0.1)
+    try:
+        yield
+    finally:
+        try:
+            os.rmdir(lock)
+        except OSError:
+            pass
+
+
 class Storage:
     """Read and write pluginSecrets for one account folder."""
+
+    lock_wait = 10.0
 
     def __init__(self, folder, platform=None, run=None, user=None, home=None):
         self.folder = folder
@@ -289,6 +334,10 @@ class Storage:
 
     def set(self, plugin_id, key, value):
         """Store a secret, or remove it when value is None."""
+        with storage_lock(self.folder, self.lock_wait):
+            self._set(plugin_id, key, value)
+
+    def _set(self, plugin_id, key, value):
         data = self.read()
         if data is None:
             raise OSError("cannot read " + self.where() + ": it does not hold valid JSON, so it was not changed")
@@ -369,9 +418,7 @@ def save_option(settings_path, plugin_id, key, value):
     data, problem = read_settings(real)
     if problem:
         raise ValueError(problem.replace(real, settings_path, 1))
-    configs = data.get("pluginConfigs") or {}
-    entry = configs.get(plugin_id) or {}
-    options = entry.get("options") or {}
+    configs, entry, options = config_objects(data, plugin_id, settings_path)
     if value is None:
         options.pop(key, None)
     else:
@@ -388,12 +435,30 @@ def save_option(settings_path, plugin_id, key, value):
         data["pluginConfigs"] = configs
     else:
         data.pop("pluginConfigs", None)
-    write_file(real, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    write_file(real, json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False) + "\n")
+
+
+def config_objects(data, plugin_id, where):
+    """pluginConfigs, pluginConfigs.<id> and its options, each a dict ({} when absent).
+
+    Raises ValueError when one of them is there but is not an object: the
+    page does not guess what someone meant by it, and never overwrites it.
+    """
+    out, node, path = [], data, []
+    for key in ("pluginConfigs", plugin_id, "options"):
+        path.append(key)
+        node = node.get(key)
+        if node is None:
+            node = {}
+        elif not isinstance(node, dict):
+            raise ValueError(f"{'.'.join(path)} in {where} is not a JSON object. "
+                             "Fix the file or remove that entry, then save again.")
+        out.append(node)
+    return out
 
 
 def saved_options(settings, plugin_id):
-    configs = (settings.get("pluginConfigs") or {}) if isinstance(settings, dict) else {}
-    return ((configs.get(plugin_id) or {}).get("options")) or {}
+    return config_objects(settings, plugin_id, "settings.json")[2]
 
 
 # ---------------------------------------------------------------- the model
@@ -412,7 +477,10 @@ def coerce(spec, value):
             raise ValueError(f"{value!r} is not a number")
         try:
             number = float(value)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
+            raise ValueError(f"{value!r} is not a number")
+        if not math.isfinite(number):
+            # JSON has no NaN or Infinity: Claude Code drops a settings.json that holds one.
             raise ValueError(f"{value!r} is not a number")
         value = int(number) if number.is_integer() else number
     elif spec.get("multiple"):
@@ -429,9 +497,21 @@ def coerce(spec, value):
     return value
 
 
+def spec_problem(spec):
+    """Why a setting's declaration cannot be shown or saved, or "".
+
+    Claude Code refuses to load a plugin whose options are not a list of text.
+    """
+    options = spec.get("options")
+    if options is not None and not (isinstance(options, list) and all(isinstance(o, str) for o in options)):
+        return "its options in plugin.json are not a list of text, so Claude Code does not load the plugin"
+    return ""
+
+
 def row_for(plugin, key, spec, saved, stored):
     """One setting of one plugin, as the page shows it."""
     default = spec.get("default")
+    problem = spec_problem(spec)
     row = {
         "id": plugin["id"] + ":" + key,
         "key": key,
@@ -439,7 +519,8 @@ def row_for(plugin, key, spec, saved, stored):
         "title": spec.get("title") or key,
         "description": spec.get("description") or "",
         "type": spec.get("type", "string"),
-        "options": spec.get("options"),
+        "options": None if problem else spec.get("options"),
+        "problem": problem,
         "multiple": bool(spec.get("multiple")),
         "min": spec.get("min"),
         "max": spec.get("max"),
@@ -518,7 +599,11 @@ def state(account, plugin_dirs=(), storage_factory=Storage):
     plugins = plugins_for(account, plugin_dirs)
     rows = []
     for p in plugins:
-        saved = saved_options(settings, p["id"])
+        try:
+            saved = saved_options(settings, p["id"])
+        except ValueError as e:
+            saved = {}
+            settings_problem = settings_problem or str(e).replace("settings.json", account["settings"], 1)
         stored = None
         if any(s.get("sensitive") for s in p["config"].values()):
             stored = storage_factory(account["folders"][0]).stored(p["id"])
@@ -594,6 +679,11 @@ def browse(path, home=None, files=False, hidden=False):
     return out
 
 
+# The server answers on several threads; a save reads, changes and replaces a
+# whole file, so two saves at once must take turns or one is lost.
+SAVE_LOCK = threading.Lock()
+
+
 def apply(account, plugin_dirs, key, plugin_ids, value, reset=False, storage_factory=Storage):
     """Save one setting for every plugin named that declares it.
 
@@ -607,9 +697,18 @@ def apply(account, plugin_dirs, key, plugin_ids, value, reset=False, storage_fac
         p = plugins.get(pid)
         if p is None or key not in p["config"]:
             raise KeyError(f"{pid} declares no setting {key}")
+        problem = spec_problem(p["config"][key])
+        if problem:
+            raise ValueError(f"{key} of {pid} cannot be saved: {problem}")
         targets.append((pid, p["config"][key]))
     if not targets:
         raise KeyError("no plugin named")
+    with SAVE_LOCK:
+        write_targets(account, key, targets, value, reset, storage_factory)
+    return [pid for pid, _ in targets]
+
+
+def write_targets(account, key, targets, value, reset, storage_factory):
     for pid, spec in targets:
         if spec.get("sensitive"):
             if not reset:
@@ -621,4 +720,3 @@ def apply(account, plugin_dirs, key, plugin_ids, value, reset=False, storage_fac
         else:
             saved = None if reset else coerce(spec, value)
             save_option(account["settings"], pid, key, saved)
-    return [pid for pid, _ in targets]
