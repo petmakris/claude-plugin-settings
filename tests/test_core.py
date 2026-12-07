@@ -3,12 +3,14 @@ import io
 import json
 import os
 import shutil
+import socket
 import tempfile
 import threading
 import unittest
 import urllib.error
 import urllib.request
 from contextlib import redirect_stdout
+from unittest import mock
 from http.server import ThreadingHTTPServer
 
 from claude_plugin_settings import cli, core, server
@@ -475,6 +477,38 @@ class GuardServerTest(ServerTest):
         code, out = self.post(body, {"X-Settings-Page": "1", "Origin": "https://claude-settings.example.com"})
         self.assertEqual(code, 403)
         self.assertIn("pass the Host header", out["error"])
+
+    # R-1: a web site that points its own name at this computer (DNS rebinding) can neither read
+    # nor save; this computer's names and the names given with --allow-host still work
+    def test_unknown_host_is_refused(self):
+        port = self.httpd.server_address[1]
+        body = {"account": "default+work", "key": "grain", "plugins": ["looks@inline"], "value": "strong"}
+        evil = f"attacker.example:{port}"
+        code, out = self.post(body, {"Host": evil, "X-Settings-Page": "1", "Origin": "http://" + evil})
+        self.assertEqual(code, 403, out)
+        self.assertIn("--allow-host attacker.example", out["error"])
+        for path in ("/", "/api/state?account=solo", "/api/browse?path=~"):
+            req = urllib.request.Request(self.base + path, headers={"Host": evil})
+            with self.assertRaises(urllib.error.HTTPError) as caught:
+                urllib.request.urlopen(req)
+            self.assertEqual(caught.exception.code, 403, path)
+        for name in (f"localhost:{port}", f"LOCALHOST:{port}", f"[::1]:{port}", socket.gethostname()):
+            req = urllib.request.Request(self.base + "/api/state?account=solo", headers={"Host": name})
+            with urllib.request.urlopen(req) as r:
+                self.assertEqual(r.status, 200, name)
+        self.httpd.RequestHandlerClass.allowed_hosts = server.known_hosts(
+            "127.0.0.1", ["https://claude-settings.example.com", "other.example:443"])
+        for name in ("claude-settings.example.com", "other.example"):
+            code, out = self.post(body, {"Host": name, "X-Settings-Page": "1", "Origin": "https://" + name})
+            self.assertEqual(code, 200, (name, out))
+        self.assertEqual(self.post(body, {"Host": evil, "X-Settings-Page": "1"})[0], 403)
+        self.assertNotIn("attacker.example", server.known_hosts("0.0.0.0"))
+
+    def test_allow_host_reaches_the_server(self):
+        seen = {}
+        with mock.patch.object(server, "serve", lambda *a, **k: seen.update(k) or 0):
+            cli.main(["--port", "1", "--allow-host", "a.example", "--allow-host", "b.example"])
+        self.assertEqual(seen["allow_hosts"], ["a.example", "b.example"])
 
 
 if __name__ == "__main__":
