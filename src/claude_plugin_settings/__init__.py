@@ -1,0 +1,2 @@
+"""See and change the settings of Claude Code plugins on this computer."""
+__version__ = "0.1.0"

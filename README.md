@@ -1,0 +1,89 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/petmakris/claude-plugin-settings/main/media/page.png" alt="The settings page: a plugin's settings with toggle buttons, swatches and a Changed mark" width="100%">
+</p>
+
+# claude-plugin-settings
+
+A page that shows the settings of every Claude Code plugin on this computer and changes them. It saves a change in the same place Claude Code does, so `/config` and the page always agree. It also holds a check that prints the value each setting of one plugin has and where that value comes from.
+
+```sh
+uvx claude-plugin-settings                       # the page, on http://localhost:8765/
+uvx claude-plugin-settings check ./my-plugin     # the check for one plugin
+```
+
+It needs Python 3.9 or newer and nothing else.
+
+## What a plugin setting is
+
+A plugin declares its settings under `userConfig` in `.claude-plugin/plugin.json`. A skill uses one by writing `${user_config.KEY}`, and Claude Code puts the value in before the model reads the skill. The [plugins reference](https://code.claude.com/docs/en/plugins-reference.md#user-configuration) has the details.
+
+```json
+{
+  "name": "looks",
+  "userConfig": {
+    "backdrop": {
+      "type": "string",
+      "title": "Backdrop look",
+      "description": "The ground every page sits on.",
+      "default": "mist",
+      "options": ["mist", "haze", "frost", "snow"]
+    }
+  }
+}
+```
+
+Claude Code saves a value in two places:
+
+| Setting | Where it is saved |
+|---|---|
+| Plain | `pluginConfigs.<plugin id>.options.<key>` in the account's `settings.json` |
+| `sensitive: true` | `pluginSecrets.<plugin id>.<key>` in the secure storage |
+
+The secure storage is the login keychain on macOS and `.credentials.json` in the account folder on Linux. The page writes the same places and nothing else.
+
+## What the page shows
+
+- **Every account.** An account is a folder Claude Code uses as `CLAUDE_CONFIG_DIR`: `~/.claude` (shown as `default`) and every `~/.claude-*` folder. Accounts whose `settings.json` is a link to the same file share their settings, so they show together as one choice, such as `default + work`.
+- **Every plugin with settings.** It finds the plugins installed with `/plugin` from each account's `plugins/installed_plugins.json`. A plugin loaded with `claude --plugin-dir DIR` is not recorded anywhere, so give the page the same folders: `--plugin-dir DIR`, or `CLAUDE_PLUGIN_SETTINGS_DIRS` with the folders separated by `:`. Such a plugin is saved as `<name>@inline`.
+- **Every setting, with no change to the page.** It reads each plugin's `userConfig` each time, so a new setting shows as soon as the plugin declares it.
+- **Which skills use a setting.** It searches the plugin's skills, commands and agents for `${user_config.KEY}`.
+- **A Changed mark and Reset.** A setting saved with a value other than its default is marked Changed. Reset removes the saved value, so the plugin's default applies again.
+- **A key several plugins declare shows once**, on the Shared page, and a change is written to each of them.
+
+The page saves only when you click. A choice of up to four options is a row of buttons, a longer one is a menu, and a list of backdrop looks is a row of swatches. A secret is never sent to the page: it only says whether a value is stored.
+
+The look is [backdrop](https://github.com/petmakris/backdrop), whose stylesheet is bundled in.
+
+## Options
+
+```text
+claude-plugin-settings [--port 8765] [--host 127.0.0.1] [--plugin-dir DIR ...]
+claude-plugin-settings check PLUGIN_DIR [--settings FILE] [--id ID] [--credentials FILE] [--json]
+```
+
+The page listens on `127.0.0.1` only, unless you give `--host`. It accepts a save only from itself: the request must carry a header another web site cannot send without asking first, and the server never says yes to that.
+
+## The check
+
+`check` prints each setting of one plugin with the value in use and where it came from: `default`, `saved`, or `variable` when the plugin's settings bridge (`hooks/settings-env.json`) maps the key to a variable that is set. It flags a wrong type, a value outside `options`, `min` or `max`, a folder or file that does not exist, and a required key with no value, and exits 1 when it finds one.
+
+```text
+$ uvx claude-plugin-settings check ./looks
+looks: settings saved as pluginConfigs["looks@inline"] in /home/me/.claude/settings.json
+  backdrop = "frost"  [saved]
+ok
+```
+
+`check_settings.py` is one file with no imports beyond the standard library, so a plugin can carry its own copy for its doctor and get the same answer.
+
+## Tests
+
+```sh
+python3 -m unittest discover -s tests      # with src on PYTHONPATH, or: uv run --with . python -m unittest discover -s tests
+```
+
+The tests work on temporary folders. They never write a real `settings.json` or the keychain.
+
+## License
+
+MIT
