@@ -47,7 +47,8 @@ class Fixture(unittest.TestCase):
         os.makedirs(f"{h}/.claude-notanaccount")  # empty: not an account
 
         self.looks = f"{h}/plugins/looks"
-        write(f"{self.looks}/.claude-plugin/plugin.json", {"name": "looks", "userConfig": {
+        write(f"{self.looks}/.claude-plugin/plugin.json", {"name": "looks", "version": "1.2.0",
+                                                           "author": {"name": "Ada"}, "userConfig": {
             "backdrop": LOOK,
             "grain": {"type": "string", "default": "soft", "options": ["plain", "soft", "strong"]},
             "width": {"type": "number", "default": 80, "min": 10, "max": 200},
@@ -96,21 +97,30 @@ class StateTest(Fixture):
     def test_reads_plugins_keys_and_users(self):
         s = self.state()
         self.assertEqual([p["id"] for p in s["plugins"]], ["looks@inline", "tools@market"])
-        rows = {r["key"]: r for r in s["rows"]}
-        self.assertEqual(rows["backdrop"]["plugins"], ["looks@inline", "tools@market"])
-        self.assertEqual(rows["backdrop"]["users"], ["house", "paint"])
-        self.assertEqual(rows["grain"]["users"], ["house", "talk"])
-        self.assertEqual(rows["width"]["variables"], ["LOOKS_WIDTH"])
-        self.assertEqual(rows["backdrop"]["value"], "mist")
-        self.assertFalse(rows["backdrop"]["changed"])
-        self.assertIs(rows["token"]["stored"], False)
+        looks = s["plugins"][0]
+        self.assertEqual((looks["owner"], looks["version"]), ("Ada", "1.2.0"))
+        rows = {r["id"]: r for r in s["rows"]}
+        self.assertEqual(rows["looks@inline:backdrop"]["users"], ["house"])
+        self.assertEqual(rows["tools@market:backdrop"]["users"], ["paint"])
+        self.assertEqual(rows["looks@inline:grain"]["users"], ["house", "talk"])
+        self.assertEqual(rows["looks@inline:width"]["variables"], ["LOOKS_WIDTH"])
+        self.assertEqual(rows["looks@inline:backdrop"]["value"], "mist")
+        self.assertFalse(rows["looks@inline:backdrop"]["changed"])
+        self.assertIs(rows["looks@inline:token"]["stored"], False)
 
-    def test_pages(self):
-        pages = {p["id"]: p["keys"] for p in self.state()["pages"]}
-        self.assertEqual(pages["shared"], ["backdrop"])
-        self.assertEqual(pages["looks@inline/house"], ["width"])
-        self.assertEqual(pages["looks@inline/"], ["grain", "loud", "token"])
-        self.assertNotIn("tools@market/paint", pages)
+    def test_pages_are_per_plugin(self):
+        pages = {p["id"]: p for p in self.state()["pages"]}
+        self.assertNotIn("shared", pages)
+        self.assertEqual(pages["looks@inline/house"]["keys"], ["backdrop", "width"])
+        self.assertEqual(pages["looks@inline/"]["keys"], ["grain", "loud", "token"])
+        self.assertEqual(pages["tools@market/paint"]["keys"], ["backdrop"])
+        self.assertEqual({p["plugin"] for p in pages.values()}, {"looks@inline", "tools@market"})
+
+    def test_skills_outside_a_plugin(self):
+        write(f"{self.home}/.claude/skills/notes/SKILL.md", "---\nname: notes\ndescription: Keep notes.\n---\nbody")
+        os.makedirs(f"{self.home}/.claude/skills/empty")  # no SKILL.md: not a skill
+        loose = self.state()["loose"]
+        self.assertEqual([(x["name"], x["description"]) for x in loose], [("notes", "Keep notes.")])
 
     def test_new_setting_shows_with_no_change(self):
         man = read(f"{self.looks}/.claude-plugin/plugin.json")
@@ -120,22 +130,39 @@ class StateTest(Fixture):
 
 
 class SaveTest(Fixture):
-    def test_shared_key_saves_to_each_plugin_through_the_link(self):
-        self.apply("backdrop", ["looks@inline", "tools@market"], "frost")
+    def test_a_key_two_plugins_declare_saves_to_one_only(self):
+        self.apply("backdrop", ["looks@inline"], "frost")
         link = f"{self.home}/.claude-work/settings.json"
         self.assertTrue(os.path.islink(link))
         data = read(link)
         self.assertEqual(data["model"], "x")
         self.assertEqual(data["pluginConfigs"]["looks@inline"]["options"]["backdrop"], "frost")
-        self.assertEqual(data["pluginConfigs"]["tools@market"]["options"]["backdrop"], "frost")
-        row = {r["key"]: r for r in self.state()["rows"]}["backdrop"]
-        self.assertTrue(row["changed"])
-        self.assertFalse(row["differs"])
+        self.assertNotIn("tools@market", data["pluginConfigs"])
+        rows = {r["id"]: r for r in self.state()["rows"]}
+        self.assertTrue(rows["looks@inline:backdrop"]["changed"])
+        self.assertEqual(rows["tools@market:backdrop"]["value"], "mist")
 
     def test_reset_removes_the_value(self):
-        self.apply("backdrop", ["looks@inline", "tools@market"], "frost")
-        self.apply("backdrop", ["looks@inline", "tools@market"], reset=True)
+        self.apply("backdrop", ["looks@inline"], "frost")
+        self.apply("backdrop", ["looks@inline"], reset=True)
         self.assertNotIn("pluginConfigs", read(self.main["settings"]))
+
+
+class BrowseTest(Fixture):
+    def test_lists_folders_from_home(self):
+        os.makedirs(f"{self.home}/logs/brew")
+        write(f"{self.home}/logs/today.txt", "x")
+        d = core.browse("~/logs", self.home)
+        self.assertEqual((d["shown"], d["exists"], d["is_dir"]), ("~/logs", True, True))
+        self.assertEqual(d["entries"], [{"name": "brew", "dir": True}])
+        self.assertEqual(core.browse("~/logs", self.home, files=True)["entries"][-1], {"name": "today.txt", "dir": False})
+        self.assertEqual(d["parent_shown"], "~")
+
+    def test_hidden_and_missing(self):
+        self.assertNotIn(".claude", [e["name"] for e in core.browse("~", self.home)["entries"]])
+        self.assertIn(".claude", [e["name"] for e in core.browse("~", self.home, hidden=True)["entries"]])
+        gone = core.browse("~/not/yet", self.home)
+        self.assertEqual((gone["exists"], gone["entries"]), (False, []))
 
     def test_types_are_saved_as_claude_code_reads_them(self):
         self.apply("width", ["looks@inline"], "120")
@@ -222,6 +249,14 @@ class ServerTest(Fixture):
         self.assertIn("Claude settings", html)
         self.assertIn("--bd-base", html)  # backdrop's CSS is bundled in
         self.assertNotIn("<select", html)
+        self.assertIn("/wa/webawesome.loader.js", html)
+        with urllib.request.urlopen(self.base + "/wa/webawesome.loader.js") as r:
+            self.assertIn("javascript", r.headers["Content-Type"])
+        for bad in ("/wa/../server.py", "/wa/%2e%2e/server.py", "/wa/styles/missing.css", "/wa/LICENSE.md"):
+            with self.assertRaises(urllib.error.HTTPError):
+                urllib.request.urlopen(self.base + bad)
+        with urllib.request.urlopen(self.base + "/api/browse?path=~") as r:
+            self.assertTrue(json.load(r)["is_dir"])
         with urllib.request.urlopen(self.base + "/api/state?account=solo") as r:
             data = json.load(r)
         self.assertEqual(data["state"]["account"]["id"], "solo")

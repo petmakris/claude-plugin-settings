@@ -147,11 +147,16 @@ def load_plugin(root, plugin_id=None, enabled=True):
     if not isinstance(config, dict):
         config = {}
     bridge = read_json(os.path.join(root, "hooks", "settings-env.json"), {}) or {}
+    author = man.get("author")
+    owner = author.get("name") if isinstance(author, dict) else author if isinstance(author, str) else ""
     return {
         "id": plugin_id or name + "@inline",
         "name": name,
         "root": root,
         "enabled": enabled,
+        "owner": owner or "",
+        "version": str(man.get("version") or ""),
+        "description": str(man.get("description") or ""),
         "config": {k: v for k, v in config.items() if isinstance(v, dict)},
         "users": key_users(root, man),
         "variables": bridge if isinstance(bridge, dict) else {},
@@ -378,100 +383,158 @@ def coerce(spec, value):
     return value
 
 
+def row_for(plugin, key, spec, saved, stored):
+    """One setting of one plugin, as the page shows it."""
+    default = spec.get("default")
+    row = {
+        "id": plugin["id"] + ":" + key,
+        "key": key,
+        "plugin": plugin["id"],
+        "title": spec.get("title") or key,
+        "description": spec.get("description") or "",
+        "type": spec.get("type", "string"),
+        "options": spec.get("options"),
+        "multiple": bool(spec.get("multiple")),
+        "min": spec.get("min"),
+        "max": spec.get("max"),
+        "sensitive": bool(spec.get("sensitive")),
+        "required": bool(spec.get("required")),
+        "default": default,
+        "users": list(plugin["users"].get(key, [])),
+        "variables": [plugin["variables"][key]] if plugin["variables"].get(key) else [],
+    }
+    if row["sensitive"]:
+        row["stored"] = None if stored is None else key in stored
+        row["changed"] = bool(row["stored"])
+    else:
+        has = key in saved
+        row["value"] = saved[key] if has else default
+        row["saved"] = has
+        row["changed"] = has and saved[key] != default
+    return row
+
+
+def loose_skills(account):
+    """Skills of the account that belong to no plugin: <account>/skills/<name>/SKILL.md.
+
+    Claude Code gives settings only to plugins, so these have none; the page
+    lists them so a person sees why.
+    """
+    out, seen = [], set()
+    for folder in account["folders"]:
+        base = os.path.join(folder, "skills")
+        real = os.path.realpath(base)
+        if real in seen or not os.path.isdir(base):
+            continue
+        seen.add(real)
+        for name in sorted(os.listdir(base)):
+            path = os.path.join(base, name, "SKILL.md")
+            if not os.path.isfile(path):
+                continue
+            out.append({"name": name, "where": base, "description": skill_description(path)})
+    return out
+
+
+def skill_description(path):
+    """The description line of a SKILL.md's front matter, or ""."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            text = f.read(8192)
+    except OSError:
+        return ""
+    if not text.startswith("---"):
+        return ""
+    for line in text.split("\n")[1:]:
+        if line.startswith("---"):
+            break
+        if line.startswith("description:"):
+            return line[len("description:"):].strip().strip("'\"")
+    return ""
+
+
 def state(account, plugin_dirs=(), storage_factory=Storage):
-    """Everything the page shows for one account group."""
+    """Everything the page shows for one account group.
+
+    Each plugin stands alone: its settings are its own rows, saved only to it,
+    even when another plugin declares a setting with the same key.
+    """
     settings = read_json(account["settings"], {}) or {}
     plugins = plugins_for(account, plugin_dirs)
-    keys = {}
+    rows = []
     for p in plugins:
         saved = saved_options(settings, p["id"])
         stored = None
         if any(s.get("sensitive") for s in p["config"].values()):
             stored = storage_factory(account["folders"][0]).stored(p["id"])
-        for key, spec in p["config"].items():
-            k = keys.setdefault(key, {"key": key, "spec": spec, "plugins": [], "users": set(),
-                                      "variables": set(), "saved": {}, "stored": {}})
-            k["plugins"].append(p["id"])
-            k["users"].update(p["users"].get(key, []))
-            if p["variables"].get(key):
-                k["variables"].add(p["variables"][key])
-            if key in saved:
-                k["saved"][p["id"]] = saved[key]
-            if spec.get("sensitive"):
-                k["stored"][p["id"]] = None if stored is None else key in stored
-    rows = []
-    for k in keys.values():
-        spec = k["spec"]
-        default = spec.get("default")
-        value = next((k["saved"][pid] for pid in k["plugins"] if pid in k["saved"]), None)
-        has_saved = bool(k["saved"])
-        row = {
-            "key": k["key"],
-            "title": spec.get("title") or k["key"],
-            "description": spec.get("description") or "",
-            "type": spec.get("type", "string"),
-            "options": spec.get("options"),
-            "multiple": bool(spec.get("multiple")),
-            "min": spec.get("min"),
-            "max": spec.get("max"),
-            "sensitive": bool(spec.get("sensitive")),
-            "required": bool(spec.get("required")),
-            "default": default,
-            "plugins": k["plugins"],
-            "users": sorted(k["users"]),
-            "variables": sorted(k["variables"]),
-        }
-        if row["sensitive"]:
-            flags = list(k["stored"].values())
-            row["stored"] = None if None in flags else any(flags)
-            row["changed"] = bool(row["stored"])
-        else:
-            row["value"] = value if has_saved else default
-            row["saved"] = has_saved
-            row["changed"] = has_saved and value != default
-            row["differs"] = len({json.dumps(v, sort_keys=True) for v in k["saved"].values()}) > 1 or (
-                has_saved and len(k["saved"]) < len(k["plugins"]) and value != default)
-        rows.append(row)
-    pages = make_pages(plugins, rows)
+        rows += [row_for(p, key, spec, saved, stored) for key, spec in p["config"].items()]
     return {
         "account": {k: account[k] for k in ("id", "names", "folders", "settings")},
         "secrets": storage_factory(account["folders"][0]).where(),
         "plugins": [{"id": p["id"], "name": p["name"], "root": p["root"], "enabled": p["enabled"],
+                     "owner": p["owner"], "version": p["version"], "description": p["description"],
                      "keys": list(p["config"])} for p in plugins],
         "rows": rows,
-        "pages": pages,
+        "pages": make_pages(plugins),
+        "loose": loose_skills(account),
     }
 
 
-def make_pages(plugins, rows):
-    """Group the settings into pages for the menu.
+def make_pages(plugins):
+    """Group each plugin's settings into pages for its menu.
 
-    A key several plugins declare goes on the shared page. Otherwise a key
-    goes on the page of the one skill that uses it, and keys no skill or
+    A key goes on the page of the one skill that uses it; keys no skill or
     several skills use go on the plugin's "Other settings" page.
     """
-    by_key = {r["key"]: r for r in rows}
     pages = []
-    shared = [r["key"] for r in rows if len(r["plugins"]) > 1]
-    if shared:
-        pages.append({"id": "shared", "group": "Used by several plugins", "title": "Shared",
-                      "keys": shared})
     for p in plugins:
-        own = [k for k in p["config"] if len(by_key[k]["plugins"]) == 1]
         per_skill, other = {}, []
-        for k in own:
+        for k in p["config"]:
             users = p["users"].get(k, [])
             if len(users) == 1:
                 per_skill.setdefault(users[0], []).append(k)
             else:
                 other.append(k)
         for skill in sorted(per_skill):
-            pages.append({"id": p["id"] + "/" + skill, "group": p["id"], "title": skill,
+            pages.append({"id": p["id"] + "/" + skill, "plugin": p["id"], "title": skill,
                           "keys": per_skill[skill]})
         if other:
-            pages.append({"id": p["id"] + "/", "group": p["id"], "title": "Other settings",
+            pages.append({"id": p["id"] + "/", "plugin": p["id"], "title": "Other settings",
                           "keys": other})
     return pages
+
+
+def browse(path, home=None, files=False, hidden=False):
+    """The folders (and files, when asked) in one folder, for the path picker.
+
+    path may start with ~. Returns {path, shown, parent, exists, is_dir,
+    entries: [{name, dir}]}. A path that does not exist yet returns
+    exists False and the entries of its nearest existing parent's listing
+    left empty, so the page can say so.
+    """
+    home = home or os.path.expanduser("~")
+    raw = (path or "~").strip() or "~"
+    full = os.path.abspath(home + raw[1:] if raw == "~" or raw.startswith("~/") else raw)
+    shown = "~" + full[len(home):] if full == home or full.startswith(home + os.sep) else full
+    out = {"path": full, "shown": shown, "parent": os.path.dirname(full) if full != os.sep else None,
+           "exists": os.path.exists(full), "is_dir": os.path.isdir(full), "entries": []}
+    if out["parent"] is not None:
+        par = out["parent"]
+        out["parent_shown"] = "~" + par[len(home):] if par == home or par.startswith(home + os.sep) else par
+    if not out["is_dir"]:
+        return out
+    try:
+        names = sorted(os.listdir(full), key=str.lower)
+    except OSError:
+        out["unreadable"] = True
+        return out
+    for n in names:
+        if n.startswith(".") and not hidden:
+            continue
+        is_dir = os.path.isdir(os.path.join(full, n))
+        if is_dir or files:
+            out["entries"].append({"name": n, "dir": is_dir})
+    out["entries"].sort(key=lambda e: (not e["dir"], e["name"].lower()))
+    return out
 
 
 def apply(account, plugin_dirs, key, plugin_ids, value, reset=False, storage_factory=Storage):

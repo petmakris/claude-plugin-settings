@@ -2,6 +2,8 @@
 
 GET  /             the page
 GET  /api/state    accounts, plugins and settings (?account=ID)
+GET  /api/browse   the folders in one folder, for the path picker (?path=~/x&files=1&hidden=1)
+GET  /wa/...       Web Awesome, the component library the page uses, bundled in the package
 POST /api/set      {"account", "key", "plugins": [ids], "value"} or {"reset": true}
 
 The page saves only when a person clicks. A POST must carry the header
@@ -19,6 +21,9 @@ from urllib.parse import parse_qs, urlparse
 from . import core
 
 STATIC = "static"
+TYPES = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+         ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml",
+         ".woff2": "font/woff2", ".map": "application/json; charset=utf-8"}
 
 
 def static_text(name):
@@ -28,6 +33,21 @@ def static_text(name):
 def page_html():
     html = static_text("page.html")
     return html.replace("/*BACKDROP*/", static_text("backdrop.min.css"))
+
+
+def static_file(rel):
+    """Bytes and type of a bundled file under static/wa, or None. No '..', no hidden parts."""
+    parts = [x for x in rel.split("/") if x]
+    if not parts or any(x in (".", "..") or x.startswith(".") for x in parts):
+        return None
+    ext = os.path.splitext(parts[-1])[1]
+    if ext not in TYPES:
+        return None
+    node = resources.files(__package__).joinpath(STATIC, "wa", *parts)
+    try:
+        return node.read_bytes(), TYPES[ext]
+    except (OSError, FileNotFoundError):
+        return None
 
 
 def computer_name():
@@ -43,12 +63,12 @@ class Handler(BaseHTTPRequestHandler):
         if os.environ.get("CLAUDE_PLUGIN_SETTINGS_LOG"):
             super().log_message(fmt, *args)
 
-    def send(self, code, body, kind="application/json; charset=utf-8"):
+    def send(self, code, body, kind="application/json; charset=utf-8", cache=False):
         data = body.encode("utf-8") if isinstance(body, str) else body
         self.send_response(code)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", "public, max-age=86400" if cache else "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.end_headers()
@@ -80,6 +100,17 @@ class Handler(BaseHTTPRequestHandler):
                 "accounts": [{"id": a["id"], "names": a["names"]} for a in accounts],
                 "state": core.state(account, self.plugin_dirs),
             })
+        elif url.path == "/api/browse":
+            q = parse_qs(url.query)
+            one = lambda k: (q.get(k) or [""])[0]
+            self.send_json(200, core.browse(one("path"), self.home, files=one("files") == "1",
+                                            hidden=one("hidden") == "1"))
+        elif url.path.startswith("/wa/"):
+            found = static_file(url.path[len("/wa/"):])
+            if found is None:
+                self.send_json(404, {"error": "not found"})
+            else:
+                self.send(200, found[0], found[1], cache=True)
         else:
             self.send_json(404, {"error": "not found"})
 
