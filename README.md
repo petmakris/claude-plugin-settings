@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/petmakris/claude-plugin-settings/main/media/page.png" alt="The settings page: a plugin's settings with toggle buttons, swatches and a Changed mark" width="100%">
+  <img src="https://raw.githubusercontent.com/petmakris/claude-plugin-settings/main/media/page.png" alt="The settings page: one plugin chosen in the plugin menu, its skills on the left, the house-style settings with backdrop swatches" width="100%">
 </p>
 
 # claude-plugin-settings
@@ -48,11 +48,13 @@ The secure storage is the login keychain on macOS and `.credentials.json` in the
 - **Every setting, with no change to the page.** It reads each plugin's `userConfig` each time, so a new setting shows as soon as the plugin declares it.
 - **Which skills use a setting.** It searches the plugin's skills, commands and agents for `${user_config.KEY}`.
 - **A Changed mark and Reset.** A setting saved with a value other than its default is marked Changed. Reset removes the saved value, so the plugin's default applies again.
-- **A key several plugins declare shows once**, on the Shared page, and a change is written to each of them.
+- **One plugin at a time.** A menu at the top picks the plugin; its owner, version and folder show with it. Plugins can have different owners and nothing to do with each other, so each one stands alone: a change is saved to that plugin only, even when another plugin declares a setting with the same key.
+- **Skills outside a plugin.** The menu also lists the account's own skills (`<account>/skills/*/SKILL.md`). Claude Code gives settings only to plugins, so these have none; the page says so, and that moving a skill into a plugin is how it gets settings.
+- **A picker for folders and files.** A setting that holds a path (type `directory` or `file`, or text whose value starts with `~/` or `/`, or a key ending in `_dir`) gets a Browse button that opens a folder picker, and a line that says whether the path exists.
 
-The page saves only when you click. A choice of up to four options is a row of buttons, a longer one is a menu, and a list of backdrop looks is a row of swatches. A secret is never sent to the page: it only says whether a value is stored.
+The page saves only when you click Save, press Enter, or pick a choice. A choice of up to four options is a row of buttons, a longer one is a menu, a list of backdrop looks is a row of swatches, and a long text is a text box. Paths, numbers and short values are shown in a monospace font. A secret is never sent to the page: it only says whether a value is stored.
 
-The look is [backdrop](https://github.com/petmakris/backdrop), whose stylesheet is bundled in.
+The controls are [Web Awesome](https://webawesome.com) 3.15 (MIT), bundled in the package, so the page works offline and no menu is the browser's own. The ground is [backdrop](https://github.com/petmakris/backdrop), whose stylesheet is bundled too.
 
 ## Options
 

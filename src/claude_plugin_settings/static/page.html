@@ -1,286 +1,379 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="wa-theme-default wa-palette-default wa-light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claude settings</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%2313233A'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23F59E0B'/%3E%3C/svg%3E">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%230B1320'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23F59E0B'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/wa/styles/webawesome.css">
+<script type="module" src="/wa/webawesome.loader.js" data-webawesome="/wa"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>/*BACKDROP*/</style>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Inter,system-ui,sans-serif;color:#14202E;-webkit-font-smoothing:antialiased;min-height:100vh}
-button{font:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible{outline:2px solid #3B5BA5;outline-offset:2px}
-.top{display:flex;align-items:center;gap:16px;padding:14px 24px;border-bottom:1px solid rgba(20,32,46,.08);flex-wrap:wrap}
-.top h1{margin:0;font-size:18px}
-.top .sub{font-size:13px;color:#4A5868}
-.mach{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.mc{font-size:12px;font-weight:600;border:1px solid rgba(20,32,46,.12);background:#fff;border-radius:999px;padding:5px 10px;display:flex;gap:6px;align-items:center}
-.mc i{width:8px;height:8px;border-radius:50%;background:#2FA36B;display:inline-block}
-.mc.acc{padding:3px}
-.mc.acc .tg{gap:3px}
-.mc.acc .tg button{padding:4px 10px}
-.wrap{display:grid;grid-template-columns:270px 1fr;gap:20px;padding:20px 24px;max-width:1280px}
-nav{display:flex;flex-direction:column;gap:14px}
-.grp{background:#fff;border:1px solid rgba(20,32,46,.10);border-radius:12px;padding:10px}
-.gh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:4px 6px 8px}
-.gh b{font-size:13px;overflow-wrap:anywhere}
-.gh code{font:11px 'JetBrains Mono',monospace;color:#5B6B80;white-space:nowrap}
-.it{display:flex;justify-content:space-between;width:100%;border:0;background:transparent;text-align:left;padding:7px 8px;border-radius:7px;font-size:14px;color:#14202E}
-.it:hover{background:#F1F4F8}
-.it.on{background:#13233A;color:#fff}
-.it .n{font-size:11px;font-weight:700;background:#F59E0B;color:#13233A;border-radius:999px;padding:1px 7px}
-.it .z{font-size:12px;color:#5F6D7E}
-.it.on .z{color:#9FB4CB}
-main{display:flex;flex-direction:column;gap:14px;min-width:0}
-.head h2{margin:0;font-size:22px}
-.head p{margin:4px 0 0;color:#3F4D5E;font-size:14px}
-.used{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.used span{font:12px 'JetBrains Mono',monospace;background:rgba(59,91,165,.10);color:#2B4A8F;border-radius:6px;padding:3px 7px}
-.card{background:#fff;border:1px solid rgba(20,32,46,.10);border-radius:12px;padding:18px 20px}
-.row{display:grid;grid-template-columns:240px 1fr;gap:18px;align-items:start;padding:14px 0;border-top:1px solid #EEF1F5}
-.row:first-child{border-top:0;padding-top:2px}
-.lab b{font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.lab p{margin:3px 0 0;font-size:13px;color:#4A5868;line-height:1.45}
-.lab code{font:11.5px 'JetBrains Mono',monospace;color:#5B6B80;overflow-wrap:anywhere}
-.chg{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:#FDF0D5;color:#8A5A00;border-radius:5px;padding:2px 6px}
-.chg.sec{background:#E8EEF8;color:#2B4A8F}
-.reset{border:0;background:transparent;color:#3B5BA5;font-size:12.5px;padding:0;text-decoration:underline;text-underline-offset:2px;margin-top:6px}
-.tg{display:flex;flex-wrap:wrap;gap:6px;align-self:start;align-items:flex-start}
-.tg button{border:1px solid #C9D2DE;background:#fff;border-radius:8px;padding:7px 13px;font-size:13px;font-weight:600;color:#13233A}
-.tg button.sel{background:#13233A;color:#fff;border-color:#13233A}
+:root{
+  --ink:#0B1320;--ink-2:#1F2A38;--ink-3:#2A3646;--line:#D3DAE3;--edge:#9AA6B5;
+  --wa-font-family-body:Inter,system-ui,sans-serif;--wa-font-family-heading:Inter,system-ui,sans-serif;
+  --wa-font-family-code:'JetBrains Mono',ui-monospace,monospace;
+  --wa-color-brand-fill-loud:#13233A;--wa-color-brand-border-loud:#13233A;--wa-color-brand-on-loud:#fff;--wa-color-focus:#F59E0B;
+  --wa-color-text-normal:var(--ink);--wa-color-text-quiet:var(--ink-3);
+  --wa-form-control-border-color:#7A8798;--wa-form-control-border-width:1.5px;--wa-color-surface-border:#B7C1CD;
+}
+html,body{background:transparent}
+body{margin:0;min-height:100vh;font-family:Inter,system-ui,sans-serif;color:var(--ink)}
+:not(:defined){visibility:hidden}
+code,.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+
+header{display:flex;align-items:center;gap:18px;padding:16px 28px;flex-wrap:wrap}
+header h1{font:800 22px Inter;letter-spacing:-.01em;margin:0;color:var(--ink)}
+header .sub{font-size:13px;color:var(--ink);font-weight:500}
+header .grow{flex:1}
+#comp{--wa-color-success-on-quiet:#0F5132;font-weight:700}
+wa-radio[appearance=button]{color:var(--ink);border-color:#7A8798!important;font-weight:700}
+wa-radio[appearance=button]:state(checked){background:var(--ink)!important;color:#fff!important;border-color:var(--ink)!important}
+
+.pick{display:flex;align-items:center;gap:12px;padding:0 28px 18px;flex-wrap:wrap}
+.lbl{font:800 11px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+.ptrig{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid #13233A;box-shadow:0 2px 0 #13233A;border-radius:12px;padding:9px 14px;cursor:pointer;min-width:330px;font:inherit;text-align:left;color:var(--ink)}
+.ptrig b{display:block;font:800 16px Inter;color:var(--ink)}.ptrig small{display:block;font-size:12px;color:var(--ink-3);font-weight:500}
+.ptrig .chev{margin-left:auto}
+wa-dropdown::part(menu){border:1.5px solid #13233A;box-shadow:0 12px 32px rgba(11,19,32,.28);border-radius:12px;max-height:70vh;overflow:auto}
+wa-dropdown-item{font-weight:600}
+wa-dropdown-item small{color:var(--ink-3);font-weight:600}
+wa-dropdown-item[disabled]{opacity:.75}
+.mh{font:800 11px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);margin:8px 12px 4px}
+
+.grid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;padding:0 28px 28px;max-width:1320px}
+@media (max-width:820px){.grid{grid-template-columns:1fr}.ptrig{min-width:0;width:100%}}
+wa-card{--spacing:16px;--border-color:var(--edge);--border-width:1.5px;width:100%;border-radius:14px;box-shadow:0 2px 4px rgba(11,19,32,.12),0 10px 24px rgba(11,19,32,.12)}
+.sidehead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.sidehead b{font-size:16px}.sidehead span{font:12px 'JetBrains Mono';color:var(--ink-3)}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{all:unset;display:flex;justify-content:space-between;padding:7px 10px;border-radius:8px;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}
+.nav button:hover{background:#DCE3EC}.nav button:focus-visible{outline:2px solid #F59E0B}
+.nav button.on{background:var(--ink);color:#fff;box-shadow:inset 4px 0 0 #F59E0B}
+.nav .n{font:700 12px 'JetBrains Mono'}
+.files{font:12px/1.6 'JetBrains Mono';color:var(--ink-2);margin-top:14px;overflow-wrap:anywhere}
+
+.phead{font:600 12px 'JetBrains Mono';color:var(--ink-2);display:flex;gap:16px;flex-wrap:wrap}
+.main h2{font:800 28px Inter;letter-spacing:-.015em;margin:6px 0 2px}
+.intro{color:var(--ink-2);margin:0 0 10px;font-size:14px;font-weight:500}
+.used{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+wa-tag{font-weight:700}
+
+.row{display:grid;grid-template-columns:260px minmax(0,1fr);gap:22px;padding:16px 0;border-top:1.5px solid var(--line)}
+.row:first-child{border-top:0;padding-top:0}
+@media (max-width:820px){.row{grid-template-columns:1fr;gap:10px}}
+.lab b{font-size:15px;font-weight:800}.lab p{margin:4px 0;font-size:13px;color:var(--ink-2);line-height:1.45}
+.lab code{font-size:11px;font-weight:600;color:var(--ink-3)}
+.note{font-size:12px;color:var(--ink-2);font-weight:500;margin-top:8px}
+.note code{font-size:11.5px}
+.err{font-size:12.5px;color:#9B1C1C;font-weight:600;margin-top:8px}
+
 .sw{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
-.s{border:2px solid transparent;border-radius:10px;padding:0;background:transparent;text-align:left;color:#14202E}
-.s .c{height:54px;border-radius:8px;border:1px solid rgba(20,32,46,.12);min-height:0}
-.s span{display:block;font-size:12.5px;font-weight:600;margin:5px 2px 2px}
-.s em{font-style:normal;font-size:11px;color:#5B6B80;margin-left:2px}
-.s.sel{border-color:#13233A;padding:3px}
-.menu{position:relative;display:inline-block}
-.mbtn{border:1px solid #C9D2DE;background:#fff;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;min-width:160px;text-align:left;color:#13233A}
-.mbtn:after{content:"▾";float:right;color:#5B6B80;margin-left:12px}
-.mlist{position:absolute;top:38px;left:0;background:#fff;border:1px solid #C9D2DE;border-radius:9px;box-shadow:0 12px 30px rgba(20,32,46,.15);padding:4px;display:none;z-index:5;min-width:200px;max-height:320px;overflow:auto}
-.mlist.open{display:block}
-.mlist button{display:flex;justify-content:space-between;width:100%;border:0;background:transparent;padding:7px 10px;border-radius:6px;font-size:13px;text-align:left;color:#14202E}
-.mlist button:hover,.mlist button:focus{background:#F1F4F8;outline:0}
-.mlist button.sel:after{content:"✓";color:#13233A;font-weight:700}
-.prev{height:120px;border-radius:10px;border:1px solid rgba(20,32,46,.12);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:0}
-.prev .pc{background:#fff;border-radius:9px;padding:12px 16px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.12)}
-.lock{font-size:12px;color:#4A5868;display:flex;gap:6px;align-items:center;background:#F4F6F9;border-radius:8px;padding:8px 10px;margin-top:8px}
-.edit{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.val{font:13px 'JetBrains Mono',monospace;background:#F4F6F9;border:1px solid #DCE2EA;border-radius:7px;padding:7px 10px;width:100%;max-width:320px;color:#14202E}
-.btn{border:1px solid #13233A;background:#13233A;color:#fff;border-radius:8px;padding:7px 13px;font-size:13px;font-weight:600}
-.btn.ghost{background:#fff;color:#13233A;border-color:#C9D2DE}
-.btn:disabled{opacity:.45;cursor:default}
-.note{font-size:12px;color:#4A5868;margin-top:6px}
-.note code{font:11.5px 'JetBrains Mono',monospace}
-.err{font-size:12.5px;color:#A1281D;margin-top:6px}
-.file{font:12px 'JetBrains Mono',monospace;color:#4A5868;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#13233A;color:#fff;border-radius:10px;padding:10px 16px;font-size:13px;display:none;box-shadow:0 12px 30px rgba(10,20,35,.3)}
-.toast.on{display:block}
-.toast.bad{background:#A1281D}
-.files{font:12px 'JetBrains Mono',monospace;color:#4A5868;line-height:1.8;padding:4px 6px;overflow-wrap:anywhere}
-.files b{font-family:Inter,system-ui,sans-serif;font-size:12px;color:#14202E}
-.off{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5F6D7E}
-.empty{color:#3F4D5E;font-size:14px}
-@media (max-width:820px){.wrap{grid-template-columns:1fr}.row{grid-template-columns:1fr;gap:8px}.sw{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:820px){.sw{grid-template-columns:repeat(3,1fr)}}
+.sw button{all:unset;cursor:pointer;border:1.5px solid var(--edge);border-radius:10px;padding:4px;background:#fff}
+.sw button:focus-visible{outline:2px solid #F59E0B}
+.sw button.sel{border:2px solid var(--ink);box-shadow:0 0 0 2px #F59E0B}
+.sw .c{height:46px;border-radius:7px}.sw span{display:block;font-size:12px;font-weight:700;padding:5px 2px 1px}.sw em{color:var(--ink-3);font-weight:600;font-style:normal}
+
+.edit{display:flex;gap:8px;align-items:flex-start;max-width:620px}
+.edit>wa-input,.edit>wa-number-input,.edit>wa-textarea{flex:1;min-width:0}
+wa-input.mono::part(input){font-family:'JetBrains Mono',ui-monospace,monospace;font-size:14px;font-weight:500}
+wa-number-input::part(input){font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:600}
+.pathstate{display:grid;grid-template-columns:9px 1fr;column-gap:8px;row-gap:2px;align-items:center;font-size:12.5px;font-weight:600;margin-top:8px}
+.pathstate:empty{display:none}
+.pathstate code{grid-column:2;font-size:11.5px;overflow-wrap:anywhere}
+.pathstate .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.pathstate.ok{color:#0F5132}.pathstate.ok .dot{background:#15803D}
+.pathstate.new{color:#7A4B00}.pathstate.new .dot{background:#D97706}
+.pathstate.bad{color:#9B1C1C}.pathstate.bad .dot{background:#B91C1C}
+.pathstate code{font-weight:500;color:var(--ink-2);background:none;padding:0}
+
+/* path picker */
+wa-dialog.picker{--width:680px}
+wa-dialog.picker::part(body){padding-top:0}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px;font:600 13px 'JetBrains Mono';margin-bottom:10px}
+.crumbs button{all:unset;cursor:pointer;padding:3px 6px;border-radius:6px}
+.crumbs button:hover{background:#E6EBF1}.crumbs i{color:#7A8798;font-style:normal}
+.plist{border:1.5px solid var(--line);border-radius:10px;height:340px;overflow:auto;background:#fff}
+.plist button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;font:500 14px 'JetBrains Mono';cursor:pointer;border-bottom:1px solid #EEF1F5}
+.plist button:hover,.plist button:focus-visible{background:#EEF2F7}
+.plist button.picked{background:var(--ink);color:#fff}
+.plist .ic{width:18px;height:14px;flex:none;position:relative}
+.plist .ic.dir{background:#F2B640;border-radius:2px 3px 3px 3px}
+.plist .ic.dir::before{content:"";position:absolute;left:0;top:-3px;width:8px;height:4px;background:#F2B640;border-radius:2px 2px 0 0}
+.plist .ic.file{width:13px;height:16px;border:1.5px solid #7A8798;border-radius:2px;background:#fff}
+.plist .empty{padding:16px;color:var(--ink-3);font:500 13px Inter}
+.pfoot{display:flex;align-items:center;gap:12px;margin-top:10px;font:600 13px 'JetBrains Mono';color:var(--ink-2)}
+.pfoot .grow{flex:1;overflow-wrap:anywhere}
+
+.loose table{border-collapse:collapse;width:100%}
+.loose th{text-align:left;font-size:12px;color:var(--ink);font-weight:800;padding:6px 10px}
+.loose td{padding:8px 10px;border-top:1.5px solid var(--line);font-size:14px;vertical-align:top}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;z-index:20;max-width:560px;box-shadow:0 8px 24px rgba(11,19,32,.25)}
 </style>
 </head>
 <body class="bd">
-<header class="top bd-on">
+<header class="bd-on">
   <div><h1>Claude settings</h1><div class="sub">The values your skills use on this computer. Each account and each computer keeps its own.</div></div>
-  <div class="mach" id="mach"></div>
+  <div class="grow"></div>
+  <wa-badge appearance="outlined" variant="success" pill id="comp"></wa-badge>
+  <wa-radio-group id="acc" orientation="horizontal" size="s"></wa-radio-group>
 </header>
-<div class="wrap">
-  <nav id="nav"></nav>
-  <main id="main"><p class="empty bd-on">Reading the settings…</p></main>
+<div class="pick bd-on">
+  <span class="lbl">Plugin</span>
+  <wa-dropdown id="pdd" placement="bottom-start"><button slot="trigger" class="ptrig" id="ptrig"></button></wa-dropdown>
 </div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script>
-"use strict";
-const LOOKS=["mist","haze","frost","snow","slate","storm","dusk","graphite","slate-night","abyss"];
-const GRAINS=["plain","whisper","soft","medium","strong"];
-let DATA=null, ACCOUNT="", PAGE="", MENU=null;
+<div class="grid">
+  <div><wa-card id="side"></wa-card></div>
+  <div class="main" id="main"><p class="intro bd-on">Reading the settings…</p></div>
+</div>
 
+<wa-dialog class="picker" id="picker" label="Choose a folder">
+  <div class="crumbs" id="crumbs"></div>
+  <div class="plist" id="plist"></div>
+  <div class="pfoot"><span class="grow" id="ppath"></span><wa-switch size="s" id="phidden">Hidden</wa-switch></div>
+  <wa-button slot="footer" appearance="outlined" id="pcancel">Cancel</wa-button>
+  <wa-button slot="footer" variant="brand" id="puse">Use this folder</wa-button>
+</wa-dialog>
+
+<script>
+const LOOKS=["mist","haze","frost","snow","slate","storm","dusk","graphite","slate-night","abyss"];
+let DATA=null, ACCOUNT="", PLUG="", PAGE="";
 const $=(s,el=document)=>el.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const tilde=p=>DATA&&DATA.home&&String(p).startsWith(DATA.home)?"~"+String(p).slice(DATA.home.length):p;
-const shown=v=>v===null||v===undefined?"":Array.isArray(v)?v.join(", "):typeof v==="boolean"?(v?"On":"Off"):String(v);
+const tilde=p=>DATA&&DATA.home&&String(p).startsWith(DATA.home)?"~"+String(p).slice(DATA.home.length):String(p??"");
+const shown=v=>v===null||v===undefined||v===""?"no value":Array.isArray(v)?v.join(", "):typeof v==="boolean"?(v?"On":"Off"):String(v);
+const S=()=>DATA&&DATA.state;
+const plugins=()=>S()?S().plugins:[];
+const plug=()=>plugins().find(p=>p.id===PLUG);
+const rowsOf=id=>S().rows.filter(r=>r.plugin===id);
+const rowById=id=>S().rows.find(r=>r.id===id);
+const pagesOf=id=>S().pages.filter(p=>p.plugin===id);
 const isLook=r=>r.options&&r.options.length>4&&r.options.every(o=>LOOKS.includes(o));
-const isGrain=r=>r.options&&r.options.every(o=>GRAINS.includes(o));
-const cap=s=>String(s).charAt(0).toUpperCase()+String(s).slice(1);
 
-function toast(text,bad){const t=$("#toast");t.textContent=text;t.classList.toggle("bad",!!bad);t.classList.add("on");
-  clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),bad?4000:1800)}
+/* A path setting: declared directory or file, or text whose value looks like a path. */
+function pathKind(r){
+  if(r.type==="directory")return "dir";
+  if(r.type==="file")return "file";
+  if(r.type!=="string"||r.options||r.sensitive)return "";
+  const v=String(r.value??r.default??"");
+  const looks=v.startsWith("~/")||v.startsWith("/");
+  if(!looks&&!/_(dir|home|folder|path)$/.test(r.key))return "";
+  return /\.[a-z0-9]{2,5}$/i.test(v)?"file":"dir";
+}
+const isLong=r=>r.type==="string"&&!r.options&&String(r.default??"").length>80;
+
+function toast(text,bad){
+  const n=document.createElement("wa-callout");n.className="toast";n.setAttribute("variant",bad?"danger":"success");n.innerHTML=text;
+  document.body.append(n);setTimeout(()=>n.remove(),bad?4500:2200);
+}
+function readHash(){const h=new URLSearchParams(location.hash.slice(1));ACCOUNT=h.get("a")||ACCOUNT;PLUG=h.get("p")||PLUG;PAGE=h.get("s")||PAGE}
+function writeHash(){const h=new URLSearchParams();if(ACCOUNT)h.set("a",ACCOUNT);if(PLUG)h.set("p",PLUG);if(PAGE)h.set("s",PAGE);history.replaceState(null,"","#"+h)}
 
 async function load(){
   const r=await fetch("/api/state"+(ACCOUNT?"?account="+encodeURIComponent(ACCOUNT):""));
   DATA=await r.json();
-  if(!r.ok){toast(DATA.error||"Could not read the settings",true);return}
-  if(DATA.state)ACCOUNT=DATA.state.account.id;
-  const pages=DATA.state?DATA.state.pages:[];
-  if(!pages.find(p=>p.id===PAGE))PAGE=pages.length?pages[0].id:"";
+  if(!r.ok){toast(esc(DATA.error||"Could not read the settings"),true);return}
+  if(S())ACCOUNT=S().account.id;
+  const withS=plugins().filter(p=>p.keys.length);
+  if(PLUG!=="loose"&&!plugins().find(p=>p.id===PLUG&&p.keys.length))PLUG=withS.length?withS[0].id:"loose";
+  if(PLUG!=="loose"){const pg=pagesOf(PLUG);if(!pg.find(p=>p.id===PAGE))PAGE=pg.length?pg[0].id:""}
   draw();
 }
-
-async function save(row,body){
-  const r=await fetch("/api/set",{method:"POST",headers:{"Content-Type":"application/json","X-Settings-Page":"1"},
-    body:JSON.stringify(Object.assign({account:ACCOUNT,key:row.key,plugins:row.plugins},body))});
-  const out=await r.json().catch(()=>({error:"no answer"}));
-  if(!r.ok){toast(out.error||"Not saved",true);return false}
-  const names=out.names||[];
-  toast((body.reset?"Reset":"Saved")+" for "+names.join(" and ")+" on this computer.");
+async function save(r,body){
+  const res=await fetch("/api/set",{method:"POST",headers:{"Content-Type":"application/json","X-Settings-Page":"1"},
+    body:JSON.stringify(Object.assign({account:ACCOUNT,key:r.key,plugins:[r.plugin]},body))});
+  const out=await res.json().catch(()=>({error:"no answer"}));
+  if(!res.ok){const e=$(`.row[data-id="${CSS.escape(r.id)}"] .err`);if(e){e.textContent=out.error||"Not saved";e.hidden=false}toast(esc(out.error||"Not saved"),true);return false}
+  const p=plugins().find(x=>x.id===r.plugin);
+  toast(`${body.reset?"Reset":"Saved"} <b>${esc(r.title)}</b> for ${esc(p?p.name:r.plugin)}, account ${esc(out.names.join(" + "))}.`);
   await load();return true;
 }
 
-function rows(){return DATA&&DATA.state?DATA.state.rows:[]}
-function rowOf(k){return rows().find(r=>r.key===k)}
-function changedIn(p){return p.keys.filter(k=>{const r=rowOf(k);return r&&r.changed&&!r.sensitive}).length}
-
 function drawTop(){
-  const m=$("#mach");
-  let h=`<span class="mc"><i></i>This computer: ${esc(DATA.computer)}</span>`;
-  if(DATA.accounts.length>1){
-    h+=`<span class="mc acc"><span class="tg">`+DATA.accounts.map(a=>
-      `<button data-acc="${esc(a.id)}" class="${a.id===ACCOUNT?"sel":""}" title="${esc(a.names.join(", "))}">${esc(a.names.join(" + "))}</button>`).join("")+`</span></span>`;
-  }else if(DATA.accounts.length===1){
-    h+=`<span class="mc">${esc(DATA.accounts[0].names.join(" + "))}</span>`;
-  }
-  m.innerHTML=h;
-  m.querySelectorAll("[data-acc]").forEach(b=>b.onclick=()=>{if(b.dataset.acc!==ACCOUNT){ACCOUNT=b.dataset.acc;PAGE="";load()}});
+  $("#comp").textContent="This computer: "+DATA.computer;
+  const g=$("#acc");
+  g.innerHTML=DATA.accounts.map(a=>`<wa-radio appearance="button" value="${esc(a.id)}">${esc(a.names.join(" + "))}</wa-radio>`).join("");
+  g.value=ACCOUNT;g.hidden=DATA.accounts.length<2;
 }
+$("#acc").addEventListener("change",e=>{const v=$("#acc").value;if(v&&v!==ACCOUNT){ACCOUNT=v;PAGE="";load()}});
 
-function drawNav(){
-  const s=DATA.state, nav=$("#nav");
-  const groups=[];
-  for(const p of s.pages){let g=groups.find(x=>x.name===p.group);if(!g){g={name:p.group,pages:[]};groups.push(g)}g.pages.push(p)}
-  let h=groups.map(g=>{
-    const plug=s.plugins.find(p=>p.id===g.name);
-    const tag=g.name==="shared"||g.name==="Used by several plugins"?"written to each":plug&&!plug.enabled?'<span class="off">off</span>':"plugin";
-    const title=plug?plug.name:g.name;
-    return `<div class="grp"><div class="gh"><b title="${esc(plug?plug.id:"")}">${esc(title)}</b><code>${tag}</code></div>`+
-      g.pages.map(p=>{const n=changedIn(p), sec=p.keys.every(k=>(rowOf(k)||{}).sensitive);
-        return `<button class="it${p.id===PAGE?" on":""}" data-page="${esc(p.id)}">${esc(p.title)} ${sec?'<span class="z">🔒</span>':n?`<span class="n">${n}</span>`:'<span class="z">0</span>'}</button>`}).join("")+`</div>`}).join("");
-  const none=s.plugins.filter(p=>!p.keys.length).length;
-  h+=`<div class="grp files"><b>Saved by Claude Code in</b><br>${esc(tilde(s.account.settings))}<br>→ pluginConfigs<br>Secrets: ${esc(tilde(s.secrets))}`+
-     (none?`<br><b>${none} more plugin${none>1?"s":""}</b> declare no settings`:"")+`</div>`;
-  nav.innerHTML=h;
-  nav.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{PAGE=b.dataset.page;draw()});
+function drawPicker(){
+  const p=PLUG==="loose"?null:plug(), s=S();
+  const changed=id=>rowsOf(id).filter(r=>r.changed&&!r.sensitive).length;
+  $("#ptrig").innerHTML=p
+    ?`<div><b>${esc(p.name)}</b><small>${esc(p.owner||"no owner given")} · ${p.keys.length} settings · ${changed(p.id)} changed</small></div><span class="chev">▾</span>`
+    :`<div><b>Skills outside a plugin</b><small>${s.loose.length} skills in this account · no settings</small></div><span class="chev">▾</span>`;
+  const dd=$("#pdd");
+  dd.querySelectorAll("wa-dropdown-item,wa-divider,.mh").forEach(e=>e.remove());
+  const withS=plugins().filter(x=>x.keys.length), none=plugins().filter(x=>!x.keys.length);
+  let h=`<div class="mh">With settings</div>`+withS.map(x=>
+    `<wa-dropdown-item value="${esc(x.id)}" type="checkbox"${x.id===PLUG?" checked":""}>${esc(x.name)}<small slot="details">${x.keys.length} settings</small></wa-dropdown-item>`).join("");
+  h+=`<wa-divider></wa-divider><wa-dropdown-item value="loose" type="checkbox"${PLUG==="loose"?" checked":""}>Skills outside a plugin<small slot="details">${s.loose.length}</small></wa-dropdown-item>`;
+  if(none.length)h+=`<wa-divider></wa-divider><div class="mh">No settings</div>`+none.map(x=>
+    `<wa-dropdown-item disabled>${esc(x.name)}<small slot="details">${x.enabled?"on":"off"}</small></wa-dropdown-item>`).join("");
+  dd.insertAdjacentHTML("beforeend",h);
+}
+$("#pdd").addEventListener("wa-select",e=>{const v=e.detail.item.value;if(!v)return;PLUG=v;PAGE="";load()});
+
+function drawSide(){
+  const el=$("#side"), s=S();
+  if(PLUG==="loose"){
+    el.innerHTML=`<div class="sidehead"><b>Skills outside a plugin</b></div>
+      <div class="nav">${s.loose.map(x=>`<button tabindex="-1">${esc(x.name)}<span class="n">–</span></button>`).join("")||'<p class="intro">None in this account.</p>'}</div>
+      <div class="files">Personal skills of this account live in<br>${[...new Set(s.loose.map(x=>tilde(x.where)))].map(esc).join("<br>")||"~/.claude/skills"}<br><br>Project skills live in each repo's .claude/skills.</div>`;
+    return;
+  }
+  const p=plug();
+  el.innerHTML=`<div class="sidehead"><b>${esc(p.name)}</b>${p.version?`<span>v${esc(p.version)}</span>`:""}</div>
+    <div class="nav">${pagesOf(p.id).map(g=>{const n=g.keys.filter(k=>{const r=rowById(p.id+":"+k);return r&&r.changed}).length;
+      return `<button class="${g.id===PAGE?"on":""}" data-page="${esc(g.id)}">${esc(g.title)}<span class="n">${n}</span></button>`}).join("")}</div>
+    <div class="files">Saved by Claude Code in<br>${esc(tilde(s.account.settings))}<br>→ pluginConfigs → ${esc(p.id)}<br>Secrets: ${esc(tilde(s.secrets))}</div>`;
+  el.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{PAGE=b.dataset.page;draw()});
 }
 
 function control(r){
-  const o=r.options;
+  const v=r.value;
   if(r.sensitive){
     const st=r.stored===null?"Cannot read the secure storage":r.stored?"A value is stored":"No value stored";
-    return `<div class="edit"><input class="val" type="password" autocomplete="new-password" data-in placeholder="${esc(st)}">
-      <button class="btn" data-save disabled>Save</button>${r.stored?'<button class="btn ghost" data-remove>Remove</button>':""}</div>
+    return `<div class="edit"><wa-input type="password" password-toggle class="mono" placeholder="${esc(st)}" autocomplete="new-password" data-in></wa-input>
+      <wa-button variant="brand" data-save disabled>Save</wa-button>${r.stored?'<wa-button appearance="outlined" data-remove>Remove</wa-button>':""}</div>
       <div class="note">${esc(st)}. The value is never shown here.</div>`;
   }
-  if(r.type==="boolean"){
-    const v=r.value===true||r.value==="true";
-    return `<div class="tg">${[["On",true],["Off",false]].map(([l,b])=>`<button data-pick='${JSON.stringify(b)}' class="${v===b?"sel":""}">${l}</button>`).join("")}</div>`;
+  if(isLook(r))
+    return `<div class="sw">${r.options.map(o=>`<button class="${o===v?"sel":""}" data-pick="${esc(JSON.stringify(o))}" aria-pressed="${o===v}"><div class="c bd bd-scroll bd-${esc(o)}"></div><span>${esc(o)}${o===r.default?" <em>default</em>":""}</span></button>`).join("")}</div>`;
+  if(r.type==="boolean")
+    return `<wa-switch data-bool${v===true||v==="true"?" checked":""}>${v===true||v==="true"?"On":"Off"}</wa-switch>`;
+  if(r.options&&r.multiple)
+    return `<wa-select multiple data-multi style="max-width:420px">${r.options.map(o=>`<wa-option value="${esc(o)}"${(v||[]).includes(o)?" selected":""}>${esc(o)}</wa-option>`).join("")}</wa-select>`;
+  if(r.options&&r.options.length<=4)
+    return `<wa-radio-group orientation="horizontal" data-radio value="${esc(v)}">${r.options.map(o=>`<wa-radio appearance="button" value="${esc(o)}">${esc(o)}${o===r.default?" · default":""}</wa-radio>`).join("")}</wa-radio-group>`;
+  if(r.options)
+    return `<wa-select data-sel value="${esc(v)}" style="max-width:340px">${r.options.map(o=>`<wa-option value="${esc(o)}">${esc(o)}${o===r.default?" · default":""}</wa-option>`).join("")}</wa-select>`;
+  if(r.type==="number"){
+    const lim=(r.min!=null?` min="${esc(r.min)}"`:"")+(r.max!=null?` max="${esc(r.max)}"`:"");
+    const step=Number.isInteger(r.default??0)&&Number.isInteger(v??0)?"1":"any";
+    return `<div class="edit" style="max-width:360px"><wa-number-input value="${esc(v??"")}"${lim} step="${step}" data-in></wa-number-input><wa-button variant="brand" data-save disabled>Save</wa-button></div>`;
   }
-  if(o&&r.multiple){
-    const cur=Array.isArray(r.value)?r.value:[];
-    return `<div class="tg">${o.map(x=>`<button data-multi="${esc(x)}" class="${cur.includes(x)?"sel":""}" aria-pressed="${cur.includes(x)}">${esc(x)}</button>`).join("")}</div>`;
-  }
-  if(o&&isLook(r)){
-    return `<div class="sw">${o.map(x=>`<button class="s${x===r.value?" sel":""}" data-pick='${esc(JSON.stringify(x))}'><div class="c bd bd-scroll bd-${esc(x)}"></div><span>${esc(x)}${x===r.default?" <em>default</em>":""}</span></button>`).join("")}</div>`;
-  }
-  if(o&&o.length<=4){
-    return `<div class="tg">${o.map(x=>`<button data-pick='${esc(JSON.stringify(x))}' class="${x===r.value?"sel":""}">${esc(cap(x))}</button>`).join("")}</div>`;
-  }
-  if(o){
-    return `<div class="menu"><button class="mbtn" data-menu aria-haspopup="listbox" aria-expanded="false">${esc(cap(shown(r.value)))}</button>
-      <div class="mlist" role="listbox">${o.map(x=>`<button role="option" data-pick='${esc(JSON.stringify(x))}' class="${x===r.value?"sel":""}" aria-selected="${x===r.value}">${esc(cap(x))}</button>`).join("")}</div></div>`;
-  }
-  const kind=r.type==="number"?"number":"text";
-  const lim=(r.min!==null&&r.min!==undefined?` min="${esc(r.min)}"`:"")+(r.max!==null&&r.max!==undefined?` max="${esc(r.max)}"`:"");
-  return `<div class="edit"><input class="val" type="${kind}"${lim} data-in value="${esc(shown(r.value))}" placeholder="${r.type==="directory"?"a folder":r.type==="file"?"a file":"(not set)"}">
-    <button class="btn" data-save disabled>Save</button></div>`;
+  const pk=pathKind(r);
+  if(pk)
+    return `<div class="edit"><wa-input class="mono" value="${esc(v??"")}" placeholder="${pk==="dir"?"a folder":"a file"}" data-in></wa-input>
+      <wa-button appearance="outlined" data-browse="${pk}">Browse…</wa-button><wa-button variant="brand" data-save disabled>Save</wa-button></div>
+      <div class="pathstate" data-pathstate></div>`;
+  if(isLong(r))
+    return `<div class="edit"><wa-textarea rows="4" resize="auto" value="${esc(v??"")}" data-in></wa-textarea><wa-button variant="brand" data-save disabled>Save</wa-button></div>`;
+  return `<div class="edit"><wa-input class="mono" value="${esc(v??"")}" placeholder="no value" data-in></wa-input><wa-button variant="brand" data-save disabled>Save</wa-button></div>`;
 }
 
 function rowHtml(r){
-  const badge=r.sensitive?'<span class="chg sec">Secret</span>':r.changed?'<span class="chg">Changed</span>':"";
-  const reset=!r.sensitive&&r.saved?`<br><button class="reset" data-reset>Reset to ${esc(shown(r.default)||"no value")}</button>`:"";
-  const notes=[];
-  if(r.differs)notes.push("The plugins hold different values; saving writes this one to each.");
-  if(r.variables.length)notes.push(`Programs get it as <code>${r.variables.map(esc).join("</code>, <code>")}</code>; a variable already set in the shell wins.`);
-  if(r.plugins.length>1)notes.push(`Written to ${r.plugins.map(p=>`<code>${esc(p)}</code>`).join(", ")}.`);
-  return `<div class="row" data-key="${esc(r.key)}">
-    <div class="lab"><b>${esc(r.title)} ${badge}</b>${r.description?`<p>${esc(r.description)}</p>`:""}<code>${esc(r.key)}</code>${reset}</div>
-    <div>${control(r)}${notes.map(n=>`<div class="note">${n}</div>`).join("")}<div class="err" hidden></div></div></div>`;
-}
-
-function previewHtml(keys){
-  const look=keys.map(rowOf).find(r=>r&&isLook(r));
-  if(!look)return "";
-  const grain=rows().find(r=>r!==look&&r.options&&isGrain(r)&&r.plugins.some(p=>look.plugins.includes(p)));
-  const cls=`bd bd-scroll bd-${look.value}`+(grain?` bd-${grain.value}`:"");
-  return `<div class="row"><div class="lab"><b>Preview</b><p>A card on the backdrop you picked.</p></div>
-    <div class="prev ${esc(cls)}"><div class="pc">A card on the page</div></div></div>`;
+  const badge=r.sensitive?'<wa-badge variant="neutral" pill>Secret</wa-badge>':r.changed?'<wa-badge variant="warning" pill>Changed</wa-badge>':"";
+  const reset=!r.sensitive&&r.saved?`<div><wa-button appearance="plain" size="s" data-reset>Reset to ${esc(shown(r.default))}</wa-button></div>`:"";
+  const notes=r.variables.length?`<div class="note">Programs get it as <code>${r.variables.map(esc).join("</code>, <code>")}</code>. A variable already set in the shell wins.</div>`:"";
+  return `<div class="row" data-id="${esc(r.id)}"><div class="lab"><b>${esc(r.title)}</b> ${badge}${r.description?`<p>${esc(r.description)}</p>`:""}<code>${esc(r.key)}</code>${reset}</div>
+    <div>${control(r)}${notes}<div class="err" hidden></div></div></div>`;
 }
 
 function drawMain(){
-  const s=DATA.state, main=$("#main");
-  const page=s.pages.find(p=>p.id===PAGE);
-  if(!page){
-    main.innerHTML=`<div class="head bd-on"><h2>No settings</h2><p>No plugin of ${esc(s.account.names.join(" and "))} declares settings (userConfig). A plugin loaded with <code>claude --plugin-dir</code> shows here when this page is started with the same <code>--plugin-dir</code>.</p></div>`;
+  const m=$("#main"), s=S();
+  if(PLUG==="loose"){
+    m.innerHTML=`<wa-card><h2>Skills outside a plugin have no settings</h2>
+      <p class="intro">Claude Code gives settings only to plugins: a plugin lists them in its plugin.json and fills the values into its own skills. A skill on its own has nowhere to list a setting.</p>
+      <wa-callout variant="neutral" style="margin:10px 0 14px">To give one of these skills settings, move it into a plugin. Its values then show here, under that plugin.</wa-callout>
+      ${s.loose.length?`<div class="loose"><table><tr><th>Skill</th><th>What it does</th><th>Where</th></tr>${s.loose.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.description)}</td><td><code>${esc(tilde(x.where))}</code></td></tr>`).join("")}</table></div>`:'<p class="intro">This account has none.</p>'}</wa-card>`;
     return;
   }
-  const rs=page.keys.map(rowOf).filter(Boolean);
+  const p=plug(), g=pagesOf(p.id).find(x=>x.id===PAGE);
+  if(!g){m.innerHTML=`<wa-card><h2>No settings</h2><p class="intro">${esc(p.name)} declares no settings.</p></wa-card>`;return}
+  const rs=g.keys.map(k=>rowById(p.id+":"+k)).filter(Boolean);
   const users=[...new Set(rs.flatMap(r=>r.users))].sort();
-  const plugs=[...new Set(rs.flatMap(r=>r.plugins))];
-  const plugName=page.group==="Used by several plugins"?"":(s.plugins.find(p=>p.id===page.group)||{}).name;
-  const intro=page.id==="shared"?"Settings several plugins declare. Each change is written to every one of them.":
-    page.title==="Other settings"?`Settings of ${esc(plugName)} that no single skill owns.`:`Settings the ${esc(page.title)} skill of ${esc(plugName)} uses.`;
-  main.innerHTML=`<section class="page"><div class="head bd-on"><h2>${esc(page.title)}</h2><p>${intro}</p>`+
-    (users.length?`<div class="used">${users.map(u=>`<span>${esc(u)}</span>`).join("")}</div>`:"")+`</div>
-    <div class="card">${rs.map(rowHtml).join("")}${previewHtml(page.keys)}</div>
-    <div class="file bd-on"><span>settings.json · pluginConfigs · ${plugs.map(esc).join(", ")}</span><span>Defaults come from each plugin</span></div></section>`;
-  main.querySelectorAll(".row[data-key]").forEach(el=>wire(el,rowOf(el.dataset.key)));
+  m.innerHTML=`<wa-card><div class="phead"><span>${esc(p.name)}</span>${p.owner?`<span>owner: ${esc(p.owner)}</span>`:""}<span>from ${esc(tilde(p.root))}</span></div>
+    <h2>${esc(g.title)}</h2><p class="intro">${g.title==="Other settings"?`Settings of ${esc(p.name)} that no single skill owns.`:`Settings the ${esc(g.title)} skill of ${esc(p.name)} uses.`}</p>
+    ${users.length?`<div class="used">${users.map(u=>`<wa-tag size="s" appearance="outlined">${esc(u)}</wa-tag>`).join("")}</div>`:""}
+    ${rs.map(rowHtml).join("")}</wa-card>`;
+  m.querySelectorAll(".row[data-id]").forEach(el=>wire(el,rowById(el.dataset.id)));
 }
 
 function wire(el,r){
-  const err=$(".err",el);
-  const fail=t=>{err.textContent=t;err.hidden=false};
-  const go=async body=>{err.hidden=true;await save(r,body)};
-  el.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{closeMenu();go({value:JSON.parse(b.dataset.pick)})});
-  el.querySelectorAll("[data-multi]").forEach(b=>b.onclick=()=>{
-    const cur=new Set(Array.isArray(r.value)?r.value:[]);const x=b.dataset.multi;cur.has(x)?cur.delete(x):cur.add(x);
-    go({value:r.options.filter(o=>cur.has(o))})});
-  const reset=$("[data-reset]",el);if(reset)reset.onclick=()=>go({reset:true});
-  const rm=$("[data-remove]",el);if(rm)rm.onclick=()=>go({reset:true});
-  const inp=$("[data-in]",el), sv=$("[data-save]",el);
-  if(inp&&sv){
-    const start=inp.value;
-    inp.oninput=()=>{sv.disabled=r.sensitive?inp.value==="":inp.value===start};
-    const send=()=>{if(sv.disabled)return;if(r.type==="number"&&inp.value!==""&&isNaN(Number(inp.value))){fail("Not a number.");return}
-      go({value:inp.value})};
-    sv.onclick=send;
-    inp.onkeydown=e=>{if(e.key==="Enter")send()};
+  const inp=el.querySelector("[data-in]"), btn=el.querySelector("[data-save]"), err=el.querySelector(".err");
+  const current=()=>r.sensitive?"":String(r.value??"");
+  const valueOf=()=>r.type==="number"?(inp.value===""||inp.value===null?NaN:Number(inp.value)):inp.value;
+  const dirty=()=>r.sensitive?inp.value!=="":String(inp.value??"")!==current();
+  const update=()=>{if(btn)btn.disabled=!dirty();if(err)err.hidden=true;checkPath()};
+  const commit=()=>{if(!dirty())return;const v=valueOf();if(r.type==="number"&&Number.isNaN(v)){err.textContent="Enter a number.";err.hidden=false;return}save(r,{value:v})};
+  if(inp){
+    inp.addEventListener("input",update);
+    inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&inp.tagName!=="WA-TEXTAREA"){e.preventDefault();commit()}
+      if(e.key==="Escape"){inp.value=r.sensitive?"":current();update()}});
   }
-  const mb=$("[data-menu]",el);
-  if(mb){mb.onclick=e=>{e.stopPropagation();const l=mb.nextElementSibling;MENU===l?closeMenu():openMenu(mb,l)}}
+  if(btn)btn.addEventListener("click",commit);
+  el.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{const v=JSON.parse(b.dataset.pick);if(v!==r.value)save(r,{value:v})});
+  const sel=el.querySelector("[data-sel]");if(sel)sel.addEventListener("change",()=>{if(sel.value!==r.value)save(r,{value:sel.value})});
+  const rad=el.querySelector("[data-radio]");if(rad)rad.addEventListener("change",()=>{if(rad.value!==r.value)save(r,{value:rad.value})});
+  const mul=el.querySelector("[data-multi]");if(mul)mul.addEventListener("change",()=>save(r,{value:[...mul.value]}));
+  const bo=el.querySelector("[data-bool]");if(bo)bo.addEventListener("change",()=>save(r,{value:bo.checked}));
+  const rs=el.querySelector("[data-reset]");if(rs)rs.onclick=()=>save(r,{reset:true});
+  const rm=el.querySelector("[data-remove]");if(rm)rm.onclick=()=>save(r,{reset:true});
+  const br=el.querySelector("[data-browse]");if(br)br.onclick=()=>openPicker(br.dataset.browse,inp.value||r.default||"~",v=>{inp.value=v;update();inp.focus()});
+  const ps=el.querySelector("[data-pathstate]");
+  let timer=null;
+  function checkPath(){
+    if(!ps)return;clearTimeout(timer);
+    timer=setTimeout(async()=>{
+      const v=String(inp.value||"").trim();
+      if(!v){ps.className="pathstate";ps.innerHTML="";return}
+      const d=await (await fetch("/api/browse?path="+encodeURIComponent(v))).json();
+      const kind=br.dataset.browse;
+      if(d.exists&&(kind==="dir")===d.is_dir){ps.className="pathstate ok";ps.innerHTML=`<span class="dot"></span><span>The ${kind==="dir"?"folder":"file"} exists.</span><code>${esc(d.path)}</code>`}
+      else if(d.exists){ps.className="pathstate bad";ps.innerHTML=`<span class="dot"></span><span>This is a ${d.is_dir?"folder":"file"}, not a ${kind==="dir"?"folder":"file"}.</span><code>${esc(d.path)}</code>`}
+      else{ps.className="pathstate new";ps.innerHTML=`<span class="dot"></span><span>This ${kind==="dir"?"folder":"file"} does not exist yet.</span><code>${esc(d.path)}</code>`}
+    },180);
+  }
+  checkPath();
 }
 
-function openMenu(btn,list){closeMenu();MENU=list;list.classList.add("open");btn.setAttribute("aria-expanded","true");
-  (list.querySelector(".sel")||list.querySelector("button")).focus()}
-function closeMenu(){if(!MENU)return;MENU.classList.remove("open");const b=MENU.previousElementSibling;b.setAttribute("aria-expanded","false");MENU=null}
-document.addEventListener("click",e=>{if(MENU&&!MENU.contains(e.target))closeMenu()});
-document.addEventListener("keydown",e=>{
-  if(!MENU)return;
-  if(e.key==="Escape"){const b=MENU.previousElementSibling;closeMenu();b.focus();return}
-  if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const items=[...MENU.querySelectorAll("button")];
-    let i=items.indexOf(document.activeElement);i=e.key==="ArrowDown"?Math.min(items.length-1,i+1):Math.max(0,i-1);items[i].focus()}
-});
+/* ------------------------------------------------------------ path picker */
+let PK={kind:"dir",at:null,picked:"",done:null,hidden:false};
+async function openPicker(kind,start,done){
+  PK={kind,at:null,picked:"",done,hidden:$("#phidden").checked};
+  $("#picker").label=kind==="dir"?"Choose a folder":"Choose a file";
+  $("#puse").textContent=kind==="dir"?"Use this folder":"Use this file";
+  let d=await browse(start);
+  if(!d.is_dir){PK.picked=d.exists?d.shown:"";d=await browse(d.parent_shown||"~");}
+  while(!d.exists&&d.parent){d=await browse(d.parent_shown||d.parent)}
+  showDir(d);$("#picker").open=true;
+}
+async function browse(path){return (await fetch("/api/browse?path="+encodeURIComponent(path)+(PK.kind==="file"?"&files=1":"")+(PK.hidden?"&hidden=1":""))).json()}
+function showDir(d){
+  PK.at=d;
+  const parts=d.shown.split("/").filter(Boolean);
+  let acc=d.shown.startsWith("/")?"":"";
+  const crumbs=[];
+  parts.forEach((seg,i)=>{acc=i===0?(d.shown.startsWith("/")?"/"+seg:seg):acc+"/"+seg;crumbs.push(`<button data-go="${esc(acc)}">${esc(seg)}</button>`)});
+  $("#crumbs").innerHTML=(d.shown.startsWith("/")?`<button data-go="/">/</button>`:"")+crumbs.join("<i>/</i>");
+  const list=$("#plist");
+  list.innerHTML=(d.parent?`<button data-go="${esc(d.parent_shown||d.parent)}"><span class="ic dir"></span>..</button>`:"")+
+    (d.entries.length?d.entries.map(e=>{const full=(d.shown==="/"?"":d.shown)+"/"+e.name;
+      return `<button data-${e.dir?"go":"file"}="${esc(full)}" class="${PK.picked===full?"picked":""}"><span class="ic ${e.dir?"dir":"file"}"></span>${esc(e.name)}${e.dir?"/":""}</button>`}).join("")
+      :`<div class="empty">${d.unreadable?"This folder cannot be read.":PK.kind==="dir"?"No folders in here.":"Empty."}</div>`);
+  $("#crumbs").querySelectorAll("[data-go]").forEach(b=>b.onclick=async()=>showDir(await browse(b.dataset.go)));
+  list.querySelectorAll("[data-go]").forEach(b=>b.onclick=async()=>{PK.picked="";showDir(await browse(b.dataset.go))});
+  list.querySelectorAll("[data-file]").forEach(b=>{b.onclick=()=>{PK.picked=b.dataset.file;showDir(PK.at)};b.ondblclick=()=>{PK.picked=b.dataset.file;usePicked()}});
+  $("#ppath").textContent=PK.kind==="dir"?d.shown:(PK.picked||"Pick a file");
+  $("#puse").disabled=PK.kind==="file"&&!PK.picked;
+}
+function usePicked(){const v=PK.kind==="dir"?PK.at.shown:PK.picked;if(!v)return;$("#picker").open=false;PK.done&&PK.done(v)}
+$("#puse").addEventListener("click",usePicked);
+$("#pcancel").addEventListener("click",()=>{$("#picker").open=false});
+$("#phidden").addEventListener("change",async()=>{PK.hidden=$("#phidden").checked;if(PK.at)showDir(await browse(PK.at.shown))});
 
 function draw(){
-  drawTop();
-  if(!DATA.state){$("#nav").innerHTML="";$("#main").innerHTML=`<div class="head bd-on"><h2>No Claude account</h2><p>No ~/.claude or ~/.claude-* folder on this computer.</p></div>`;return}
-  drawNav();drawMain();
+  writeHash();drawTop();
+  if(!S()){$("#side").innerHTML="";$("#main").innerHTML=`<wa-card><h2>No Claude account</h2><p class="intro">No ~/.claude or ~/.claude-* folder on this computer.</p></wa-card>`;return}
+  drawPicker();drawSide();drawMain();
 }
-load().catch(e=>toast("Could not read the settings: "+e,true));
+readHash();
+load().catch(e=>toast("Could not read the settings: "+esc(e),true));
 </script>
 </body>
 </html>
