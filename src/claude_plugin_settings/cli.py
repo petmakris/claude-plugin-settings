@@ -42,10 +42,10 @@ def main(argv=None):
         except ValueError:
             parser.error(f"CLAUDE_PLUGIN_SETTINGS_PORT={env_port!r} is not a port number")
     dirs = [d for d in os.environ.get(ENV_DIRS, "").split(os.pathsep) if d] + args.plugin_dir
-    missing = [d for d in dirs if not os.path.isdir(os.path.expanduser(d))]
-    for d in missing:
-        print(f"claude-plugin-settings: skipped {d}: not a folder", file=sys.stderr)
-    dirs = [d for d in dirs if d not in missing]
+    for d in dirs:
+        if not os.path.isdir(os.path.expanduser(d)):
+            # The page lists it too, under "No settings", with the same reason.
+            print(f"claude-plugin-settings: {d} is not a folder, so it has no plugin", file=sys.stderr)
     return server.serve(args.host, args.port, dirs, allow_hosts=args.allow_host)
 
 

@@ -166,6 +166,9 @@ def key_users(root, man=None):
 def load_plugin(root, plugin_id=None, enabled=True):
     root = os.path.abspath(os.path.expanduser(root))
     man, problem = read_manifest(root)
+    if not os.path.isdir(root):
+        problem = (f"{root} is a file, not a plugin folder" if os.path.exists(root)
+                   else f"the folder {root} does not exist")
     name = man.get("name") if isinstance(man.get("name"), str) and man.get("name") else os.path.basename(root)
     config = man.get("userConfig") or {}
     if not isinstance(config, dict):
@@ -192,19 +195,30 @@ def load_plugin(root, plugin_id=None, enabled=True):
 def installed_plugins(account, settings):
     """Plugins installed through /plugin in any folder of the account group."""
     enabled = (settings.get("enabledPlugins") or {}) if isinstance(settings, dict) else {}
-    found = {}
+    found, gone = {}, {}
     for folder in account["folders"]:
         data = read_json(os.path.join(folder, "plugins", "installed_plugins.json"), {}) or {}
-        for pid, entries in (data.get("plugins") or {}).items():
+        listed = data.get("plugins") if isinstance(data, dict) else None
+        for pid, entries in (listed if isinstance(listed, dict) else {}).items():
             if pid in found or not isinstance(entries, list):
                 continue
-            entries = sorted(entries, key=lambda e: e.get("scope") != "user")
+            entries = sorted((e for e in entries if isinstance(e, dict)), key=lambda e: e.get("scope") != "user")
             for e in entries:
                 path = e.get("installPath")
                 if isinstance(path, str) and os.path.isdir(path):
                     found[pid] = path
+                    gone.pop(pid, None)
                     break
-    return [load_plugin(path, pid, bool(enabled.get(pid))) for pid, path in sorted(found.items())]
+                if isinstance(path, str) and path:
+                    gone.setdefault(pid, path)
+    out = [load_plugin(path, pid, bool(enabled.get(pid))) for pid, path in sorted(found.items())]
+    for pid, path in sorted(gone.items()):
+        # Listed as installed, but its folder is gone: say so rather than leave it out.
+        p = load_plugin(path, pid, bool(enabled.get(pid)))
+        p["name"] = pid.split("@")[0]
+        p["problem"] = f"installed, but its folder {path} is gone. Install it again with /plugin"
+        out.append(p)
+    return out
 
 
 def plugins_for(account, plugin_dirs=()):
@@ -296,7 +310,11 @@ class Storage:
         return os.path.join(self.folder, ".credentials.json")
 
     def read(self):
-        """The whole credentials object, {} if there is none, None if unreadable."""
+        """The whole credentials object, {} if there is none, None if unreadable or not an object."""
+        data = self._read()
+        return data if isinstance(data, dict) else None
+
+    def _read(self):
         if not self.keychain:
             path = os.path.join(self.folder, ".credentials.json")
             if not os.path.exists(path):
@@ -329,8 +347,13 @@ class Storage:
         data = self.read()
         if data is None:
             return None
-        entry = (data.get("pluginSecrets") or {}).get(plugin_id) or {}
-        return set(entry) if isinstance(entry, dict) else set()
+        secrets = data.get("pluginSecrets")
+        secrets = {} if secrets is None else secrets
+        if not isinstance(secrets, dict):
+            return None
+        entry = secrets.get(plugin_id)
+        entry = {} if entry is None else entry
+        return set(entry) if isinstance(entry, dict) else None
 
     def set(self, plugin_id, key, value):
         """Store a secret, or remove it when value is None."""
@@ -340,9 +363,13 @@ class Storage:
     def _set(self, plugin_id, key, value):
         data = self.read()
         if data is None:
-            raise OSError("cannot read " + self.where() + ": it does not hold valid JSON, so it was not changed")
-        secrets = data.get("pluginSecrets") or {}
-        entry = secrets.get(plugin_id) or {}
+            raise OSError("cannot read " + self.where() + ": it does not hold a JSON object, so it was not changed")
+        secrets = data.get("pluginSecrets")
+        secrets = {} if secrets is None else secrets
+        entry = (secrets.get(plugin_id) if secrets.get(plugin_id) is not None else {}) if isinstance(secrets, dict) else None
+        if not isinstance(entry, dict):
+            where = "pluginSecrets" if not isinstance(secrets, dict) else f"pluginSecrets.{plugin_id}"
+            raise OSError(f"{where} in {self.where()} is not a JSON object, so it was not changed")
         if value is None:
             entry.pop(key, None)
         else:
@@ -412,6 +439,17 @@ def read_settings(path):
     return data, ""
 
 
+def settings_locked(path):
+    """Why a save to this settings.json would be refused before trying, or ""."""
+    real = os.path.realpath(path)
+    if os.path.exists(real):
+        return "" if os.access(real, os.W_OK) else f"{path} is read-only, so a save to this account is refused."
+    folder = os.path.dirname(real)
+    if os.path.isdir(folder) and not os.access(folder, os.W_OK):
+        return f"{folder} is read-only, so {path} cannot be made and a save to this account is refused."
+    return ""
+
+
 def save_option(settings_path, plugin_id, key, value):
     """Save pluginConfigs.<id>.options.<key>, or remove it when value is None."""
     real = os.path.realpath(settings_path)
@@ -419,6 +457,8 @@ def save_option(settings_path, plugin_id, key, value):
     if problem:
         raise ValueError(problem.replace(real, settings_path, 1))
     configs, entry, options = config_objects(data, plugin_id, settings_path)
+    if value is None and key not in options:
+        return  # nothing saved, nothing to remove: the file is left as it is
     if value is None:
         options.pop(key, None)
     else:
@@ -611,7 +651,9 @@ def state(account, plugin_dirs=(), storage_factory=Storage):
     return {
         "account": {k: account[k] for k in ("id", "names", "folders", "settings")},
         "settings_problem": settings_problem,
-        "secrets": storage_factory(account["folders"][0]).where(),
+        "settings_locked": "" if settings_problem else settings_locked(account["settings"]),
+        # A secret is written to every folder of the group, so the page names each place.
+        "secrets": [storage_factory(f).where() for f in account["folders"]],
         "plugins": [{"id": p["id"], "name": p["name"], "root": p["root"], "enabled": p["enabled"],
                      "owner": p["owner"], "version": p["version"], "description": p["description"],
                      "keys": list(p["config"]), "problem": p["problem"]} for p in plugins],
