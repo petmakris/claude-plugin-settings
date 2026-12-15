@@ -1,3 +1,9 @@
+> **This repository is archived.** The tool is maintained in another repository since 15 December 2026, and its releases come from there.
+
+Install it from PyPI: `uv tool install claude-plugin-settings`.
+
+---
+
 <p align="center">
   <img src="https://raw.githubusercontent.com/petmakris/claude-plugin-settings/main/media/page.png" alt="The settings page: one plugin chosen in the plugin menu, its skills on the left, the house-style settings with backdrop swatches" width="100%">
 </p>
